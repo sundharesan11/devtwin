@@ -5,7 +5,7 @@
 import { checkFields, refusal } from "./lib/checks.mjs";
 import { flagOnce, putDraft } from "./lib/drafts.mjs";
 import { cleanRepo, fullCommit, gitWasSilent, isPushed, originHas, repoOf, whereIs } from "./lib/git.mjs";
-import { attended, readInput, settle } from "./lib/session.mjs";
+import { personThere, readInput, settle } from "./lib/session.mjs";
 import { oneLine } from "./lib/text.mjs";
 
 const EVERYONE = "Everyone in your team can read this.", LONG_ROWS = 15;
@@ -68,7 +68,7 @@ function decide(input) {
     // A refusal without a person gives no event. Without this, the same text would wait twice.
     if (saves) {
       settle(Date.now(), input.session_id);
-      putDraft({ kind, fields, project: repo, session: input.session_id, call: { id: input.tool_use_id, transcript: input.transcript_path, at: Date.now(), attended: attended() } });
+      putDraft({ kind, fields, project: repo, session: input.session_id, call: { id: input.tool_use_id, transcript: input.transcript_path, at: Date.now(), attended: personThere(input.session_id) } });
     }
   } catch { /* No copy this time. */ }
 

@@ -13,8 +13,10 @@ It is separate from the devtwin command line tool. You need no account, no setup
 | `/devtwin:takeover` | Claude reads a colleague's note and compares it with the repository. It tells you what is missing, and starts only after your yes. |
 | `/devtwin:drafts` | You see the drafts on your machine and can remove them. |
 | Approval | Before each save, Claude Code shows the text and asks you. This is one question, also in auto mode and with `--dangerously-skip-permissions`. |
-| Session start | One short message, only if a draft waits or an earlier session here left work that is not pushed. |
+| Your first prompt | One short message, only if a draft waits or an earlier session here left work that is not pushed. |
 | Session end | At most one reminder in a session, and only after real changes. |
+
+The messages at the start and the end are for a person. The plugin sends none to a worker that Orca dispatched, or when it is not sure that somebody is there. An agent that another program started with an ordinary prompt can still get one, and this is harmless, because a save asks in every case.
 
 You can also ask in your own words, for example "hand this over".
 
@@ -24,7 +26,7 @@ In default mode, Claude Code can also ask before Claude uses a tool that only re
 
 - Claude Code 2.1.295 or later. Older versions ignore the setting that refuses a save when the approval hook cannot start.
 - Node.js 22 or later, and Git, on your `PATH`.
-- A project with a GitHub address as `origin`. Without one, there are no start and end messages.
+- A project with a GitHub address as `origin`. Without one, there are no messages at the start and the end.
 - A store: an MCP server with some of the tools below. Any server name works.
 
 | Tool | Used for |

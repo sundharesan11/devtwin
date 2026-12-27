@@ -1,10 +1,26 @@
 // Reads the JSON a hook gets, and settles calls that ended without an event.
 import { readFileSync, statSync } from "node:fs";
-import { closeDraft, keepWaiting, waiting } from "./drafts.mjs";
+import { closeDraft, flagOnce, keepWaiting, readFlag, waiting } from "./drafts.mjs";
 
 const PEOPLE = new Set(["cli", "claude-vscode", "claude-desktop", "orca"]);
-// True only when a person surely sits in front of the session. Anything unknown counts as nobody.
-export const attended = (env = process.env) => PEOPLE.has(env.CLAUDE_CODE_ENTRYPOINT) && env.CLAUDE_CODE_SESSION_ATTENDED !== "0";
+// How Orca begins the text that makes a session a worker, and how texts begin that a program wrote into a session.
+const DISPATCH = "You are a dispatched worker.";
+const FROM_PROGRAM = /^\s*(?:──── From: |<task-notification>|\[SYSTEM NOTIFICATION)/;
+
+export function notePrompt(session, prompt) {
+  if (typeof prompt !== "string" || !prompt.trim()) return;
+  if (prompt.slice(0, 400).includes(DISPATCH)) flagOnce(session, "worker");
+  else if (!FROM_PROGRAM.test(prompt)) flagOnce(session, "person");
+}
+// Whether a person is there. Orca starts a worker the way a person starts a session, so only the prompts tell: a dispatch
+// makes a worker for good, and one ordinary prompt is needed. In an Orca chat ATTENDED is 0 for everybody, and the handle
+// is there only for a worker. Every doubt means nobody. An agent that got an ordinary prompt still counts as a person, so
+// this decides about messages only and never about the approval.
+export function personThere(session, env = process.env) {
+  const entry = env.CLAUDE_CODE_ENTRYPOINT;
+  if (!PEOPLE.has(entry) || (entry === "orca" ? env.ORCA_TERMINAL_HANDLE : env.CLAUDE_CODE_SESSION_ATTENDED === "0")) return false;
+  return Boolean(readFlag(session, "person")) && !readFlag(session, "worker");
+}
 
 export async function readInput() {
   const chunks = [];
