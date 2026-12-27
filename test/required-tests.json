@@ -1035,6 +1035,8 @@
   "team hooks use only node with arguments and only the check before a save blocks on failure",
   "team plugin imports nothing outside its folder and Node",
   "approval asks for a lesson on any store and adds only short warnings",
+  "approval refuses a lesson with a contact or a home path once and then asks for the same text",
+  "approval asks for a lesson with a finding when it cannot remember the first call",
   "approval refuses a secret, keeps no copy of it and names the field and the fix",
   "approval cannot be tricked by a project name that imitates the question",
   "approval compares commit and pushed of a handoff with Git",

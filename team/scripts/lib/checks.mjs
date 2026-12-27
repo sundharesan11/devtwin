@@ -19,7 +19,7 @@ function texts(value, field = "") {
 const NOT_PROSE = new Set(["id", "commit", "repo", "source_repo", "from_holder", "source_artifact.sha256"]);
 const limitOf = (kind, field) => kind !== "handoff" ? FIELD_LIMIT : field === "task" ? 120 : 500;
 
-// { problems: [{ field, reason, fix }], warnings: [text] }. A problem refuses the call. A warning is shown in the question.
+// { problems: [{ field, reason, fix }], warnings: [text] }. A problem refuses the call. A warning refuses it once.
 export function checkFields(kind, fields) {
   const problems = [], warnings = new Map();
   for (const [path, text] of texts(fields)) {

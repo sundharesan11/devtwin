@@ -12,11 +12,11 @@ It is separate from the devtwin command line tool. You need no account, no setup
 | `/devtwin:handover` | Claude writes a note about unfinished work: what is done, what is next, and what to leave alone. |
 | `/devtwin:takeover` | Claude reads a colleague's note and compares it with the repository. It tells you what is missing, and starts only after your yes. |
 | `/devtwin:drafts` | You see the drafts on your machine and can remove them. |
-| Approval | Before each save, Claude Code shows the text and asks you. This is one question, also in auto mode and with `--dangerously-skip-permissions`. |
+| Approval | Before each save, Claude Code shows the text and asks you. This is one question, also in auto mode and with `--dangerously-skip-permissions`. If another program hosts Claude Code, this needs a store that marks its tools, see [When something fails](#when-something-fails). |
 | Your first prompt after a start or a resume | One short message, only if a draft waits or an earlier session here left work that is not pushed. |
 | Session end | At most one reminder in a session, and only after real changes. |
 
-The messages at the start and the end are for a person. The plugin sends none to a worker that Orca dispatched, or when it is not sure that somebody is there. An agent that another program started with an ordinary prompt can still get one, and this is harmless, because a save asks in every case.
+The messages at the start and the end are for a person. The plugin sends none to a worker that Orca dispatched, or when it is not sure that somebody is there. An agent that another program started with an ordinary prompt can still get one. It cannot save by that alone, because the plugin asks before every save.
 
 You can also ask in your own words, for example "hand this over".
 
@@ -58,7 +58,7 @@ claude --plugin-dir ./team
 - **Claude reads the drafts**, as it reads all text in your session.
 - **The project is always `owner/repo`.** A login or a token in the address of your repository is never shown or sent.
 
-Before the question, the plugin checks the text. It refuses secrets in every text. In a handoff it also refuses email addresses, phone numbers, paths on your machine, and text of more than one line. In a lesson it warns about personal data. It compares `branch`, `commit` and `pushed` with Git. If Git does not answer in time, the question says so. An `ssh` that hangs has the same effect: the plugin then compares nothing. It refuses to delete a handoff without the name of its task.
+Before the question, the plugin checks the text. It refuses secrets in every text. In a handoff it also refuses email addresses, phone numbers, paths on your machine, and text of more than one line. A lesson with an email address, a phone number, the path of a home folder or hidden characters is refused once. Claude takes that out, or tells you why it must stay and calls again with the same text. Then you get the question. The plugin compares `branch`, `commit` and `pushed` with Git. If Git does not answer in time, the question says so. An `ssh` that hangs has the same effect: the plugin then compares nothing. It refuses to delete a handoff without the name of its task.
 
 These checks are patterns, and patterns miss things. They do not know names of people or clients. They miss a password in a plain sentence, such as "password is ...". They also refuse some harmless text. Read the text before you say yes.
 
@@ -74,7 +74,7 @@ After a save or a no, the draft keeps its dates but not its text. Every draft go
 - **Another hook fails:** nothing happens, and your work goes on.
 - **Nobody can answer,** for example with `claude -p`: nothing is saved. The text waits as a draft.
 - **You turned hooks off** with `disableAllHooks`: the plugin cannot check or ask. A store can mark its tools with `anthropic/requiresUserInteraction`, and then Claude Code asks by itself.
-- **Another program answers for you.** A `PermissionRequest` hook in your settings can say yes to a question, and then you never see it. A marked tool still asks you. Leave `log_learning`, `supersede_learning` and `register_project` without the mark: it hides the plugin's warnings about an email address or a phone number, and these are worth more. So check your settings for such a hook.
+- **Another program answers for you.** On a tool without the mark, a program that hosts Claude Code can say yes to the plugin's question, and you never see it. This was seen in Orca, in a session that skips permissions: the lesson was saved, and Claude Code's log looked as if a person had said yes. A `PermissionRequest` hook in your settings can do the same. With the mark, Orca showed the question and saved nothing before the answer. So a store should set the mark on every tool that saves or deletes. If yours does not, do not rely on the question in such a program.
 
 ## Together with the devtwin command line tool
 
@@ -101,6 +101,8 @@ The plugin was run in Claude Code on macOS only. The code is written for Windows
 - **Raise `version` in `.claude-plugin/plugin.json` for each commit that a marketplace will point to.** Claude Code compares versions, so without a higher one nobody gets the update.
 - `scripts/lib/patterns.mjs` and `test/fixtures/team-text-cases.json` are copies that a store can share. Change the patterns, the table and the store together.
 - Keep `.mcp.json` without an `env` block. Claude Code 2.1.352 passes `CLAUDE_PLUGIN_DATA` to the server by itself. An entry that names it again arrives as the literal text `${CLAUDE_PLUGIN_DATA}`.
+- A store should set `_meta["anthropic/requiresUserInteraction"]: true` on every tool that saves or deletes: `log_learning`, `supersede_learning`, `register_project`, `save_handoff` and `delete_handoff`. The person then does not see the lines that the plugin adds to the question.
+- `supersede_learning` should take an optional `title` of the old lesson, and refuse with `LEARNING_NOT_FOUND` and the reason `wrong-title` when it is not the title of that lesson.
 - A store needs `id` and `task` in `delete_handoff`, and refuses with `HANDOFF_INVALID` and the reason `wrong-task` when they do not belong together.
 - Set `DEVTWIN_DEBUG=1` to see the errors of the quiet hooks.
 - This folder has no dependencies and imports nothing from `src/`. The npm package does not contain it.

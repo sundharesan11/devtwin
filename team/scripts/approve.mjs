@@ -2,6 +2,7 @@
 // the person. Claude Code shows the fields of the call itself, so the question adds warnings only and never repeats the
 // text. If this script fails, the save must not go through: every error ends with exit code 2, and "onFailure": "block"
 // in hooks.json covers the case that the script cannot start.
+import { createHash } from "node:crypto";
 import { checkFields, refusal } from "./lib/checks.mjs";
 import { flagOnce, putDraft } from "./lib/drafts.mjs";
 import { cleanRepo, fullCommit, gitWasSilent, isPushed, originHas, repoOf, whereIs } from "./lib/git.mjs";
@@ -45,6 +46,14 @@ function checkWork(fields, repo, cwd) {
   return there ? {} : { line: "Branch " + oneLine(branch, 80) + " on origin does not have this commit." };
 }
 
+// On a tool with the store's mark, Claude Code asks by itself and the person sees no line of this hook. So Claude hears
+// about a finding first, once for the same text in a session. Only a hash of the text is kept. If that is not possible,
+// the question comes at once.
+function firstTime(session, tool, fields) {
+  const text = JSON.stringify([tool, Object.entries(fields).sort()]);
+  try { return flagOnce(session, "told-" + createHash("sha256").update(text).digest("hex").slice(0, 16)); } catch { return false; }
+}
+
 function decide(input) {
   const tool = /__(log_learning|supersede_learning|register_project|save_handoff|delete_handoff|take_handoff)$/.exec(String(input.tool_name))?.[1], fields = input.tool_input;
   if (!tool || !fields || typeof fields !== "object") throw new Error("the call has no known tool or no fields");
@@ -61,6 +70,7 @@ function decide(input) {
   const work = tool === "save_handoff" && !problems.length ? checkWork(fields, repo, input.cwd) : {};
   if (work.problem) problems.push(work.problem);
   if (problems.length) return answer("deny", refusal(problems));
+  if (warnings.length && firstTime(input.session_id, tool, fields)) return answer("deny", "Refused once by devtwin, nothing was sent. " + warnings.join(" ") + " The question may not show this to the person. Take it out and call again. If it must stay, tell the person in one line what is in the text and why, and call again with the same text.");
 
   // The private copy. A problem with it is no reason to stop the save: the person still sees and approves the text.
   try {
@@ -72,12 +82,14 @@ function decide(input) {
     }
   } catch { /* No copy this time. */ }
 
+  // A store should mark all these tools. Then Claude Code asks by itself and shows no text of a hook, and both together
+  // still give one question. Without the mark, this answer is the question, and a program that hosts Claude Code can
+  // answer it for the person.
   const lines = {
     log_learning: [EVERYONE + " Project: " + (fields.repo ? oneLine(fields.repo, 100) : "none named")],
-    supersede_learning: ["This hides a lesson for everyone in your team.", "The call has only an id. If Claude did not name the lesson's title above, say no."],
+    // An older store has no field for the title, and a hook does not see the fields that a tool has.
+    supersede_learning: ["This hides a lesson for everyone in your team.", fields.title ? "If the title in this call is not the lesson you mean, say no." : "The call has only an id. If Claude did not name the lesson's title above, say no."],
     register_project: ["This adds a project to your team's store.", EVERYONE],
-    // A store can mark these two, and then Claude Code asks by itself and shows no text of a hook. Both together still
-    // give one question. Without the mark, this answer is the question.
     save_handoff: [EVERYONE, work.line],
     delete_handoff: ["This deletes the handoff with all its versions, for everyone.", "If the task in this call is not the one you mean, say no."]
   }[tool];

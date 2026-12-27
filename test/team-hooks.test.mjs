@@ -88,17 +88,52 @@ test("team plugin imports nothing outside its folder and Node", () => {
 test("approval asks for a lesson on any store and adds only short warnings", () => {
   const s = session();
   for (const prefix of [STORE, "mcp__brain__", "mcp__claude_ai_My_Store__"]) assert.equal(s.ask(prefix + "log_learning", LESSON).decision, "ask");
-  const { reason } = s.ask("log_learning", { ...LESSON, problem: "Ask sam" + AT + "example.com or +1 555 010 9999, see /Us" + "ers/sam/x" });
+  // The first call with a finding is refused, see the next test.
+  const again = (fields) => { assert.equal(s.ask("log_learning", fields).decision, "deny"); return s.ask("log_learning", fields); };
+  const { reason } = again({ ...LESSON, problem: "Ask sam" + AT + "example.com or +1 555 010 9999, see /Us" + "ers/sam/x" });
   assert.deepEqual(reason.split("\n"), ["Everyone in your team can read this. Project: acme/demo", "Look again: an email address in problem.", "Look again: a phone number in problem.", "Look again: a home folder path in problem."]);
   assert.ok(!reason.includes("sam"));
-  const long = s.ask("log_learning", { ...LESSON, doc_body: "one line\n".repeat(40), problem: "a\u202eb, ask sam" + AT + "example.com or +1 555 010 9999, see /Us" + "ers/sam/x" }).reason.split("\n");
+  const long = again({ ...LESSON, doc_body: "one line\n".repeat(40), problem: "a\u202eb, ask sam" + AT + "example.com or +1 555 010 9999, see /Us" + "ers/sam/x" }).reason.split("\n");
   assert.equal(long[1], "Long text, about 45 lines. Page Up or the mouse wheel shows the beginning.");
   assert.equal(long.length, 5);
   assert.match(long[4], /a phone number.*a home folder path/);
   assert.equal(s.ask("register_project", { repo: "acme/demo" }).decision, "ask");
-  assert.match(s.ask("supersede_learning", { id: "l-1" }).reason, /only an id/);
+  // The hook cannot see if the store's tool has the field title, so it never refuses a call without it.
+  const bare = s.ask("supersede_learning", { id: "l-1" }), named = s.ask("supersede_learning", { id: "l-1", title: "Old title" });
+  assert.deepEqual([bare.decision, named.decision], ["ask", "ask"]);
+  assert.match(bare.reason, /only an id/);
+  assert.match(named.reason, /\nIf the title in this call is not the lesson you mean, say no\./);
   assert.equal(s.ask("search_learnings", {}), null);
   assert.equal(s.ask("not_log_learning", {}), null);
+});
+test("approval refuses a lesson with a contact or a home path once and then asks for the same text", () => {
+  const s = session(), phone = "+1 555 010 9999", fields = { ...LESSON, problem: "Call " + phone };
+  const first = s.ask("log_learning", fields, "t", { permission_mode: "bypassPermissions" });
+  assert.equal(first.decision, "deny");
+  assert.match(first.reason, /nothing was sent\. Look again: a phone number in problem\. .*Take it out.*tell the person in one line.*the same text/);
+  assert.ok(!first.reason.includes(phone));
+  assert.deepEqual(s.drafts(), []);
+  // Another order of the fields is no change.
+  const second = s.ask("log_learning", Object.fromEntries(Object.entries(fields).reverse()));
+  assert.equal(second.decision, "ask");
+  assert.match(second.reason, /a phone number in problem/);
+  assert.equal(s.ask("log_learning", { ...fields, solution: "Another text" }).decision, "deny", "a changed text");
+  assert.equal(s.ask("log_learning", LESSON).decision, "ask", "the finding is gone");
+  assert.equal(session({ root: s.root, data: s.data }).ask("log_learning", fields).decision, "deny", "another session");
+  for (const problem of ["Ask sam" + AT + "example.com", "See /Us" + "ers/sam/x"]) assert.equal(s.ask("log_learning", { ...LESSON, problem }).decision, "deny", problem);
+  // With the mark, the person sees no line of the hook on the other tools either.
+  assert.deepEqual([1, 2].map(() => s.ask("register_project", { repo: "acme/demo", description: "Call " + phone }).decision), ["deny", "ask"]);
+  const secret = { ...fields, solution: "ghp" + "_" + "a1B2c3D4e5F6g7H8i9J0k1L2" };
+  assert.deepEqual([1, 2, 3].map(() => s.ask("log_learning", secret).decision), ["deny", "deny", "deny"]);
+  // Only a hash of the text is kept.
+  for (const name of readdirSync(join(s.data, "sessions"))) assert.ok(!readFileSync(join(s.data, "sessions", name), "utf8").includes("555"));
+});
+test("approval asks for a lesson with a finding when it cannot remember the first call", () => {
+  const data = join(base, "no folder"), s = session({ data });
+  writeFileSync(data, "");
+  const r = s.ask("log_learning", { ...LESSON, problem: "Call +1 555 010 9999" });
+  assert.equal(r.decision, "ask");
+  assert.match(r.reason, /a phone number in problem/);
 });
 test("approval refuses a secret, keeps no copy of it and names the field and the fix", () => {
   const s = session(), secret = "ghp" + "_" + "a1B2c3D4e5F6g7H8i9J0k1L2";
