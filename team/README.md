@@ -1,0 +1,101 @@
+# devtwin for teams
+
+A Claude Code plugin for teams that share a knowledge store. It helps Claude write a lesson or a handoff, shows you the text once, and sends it only after your yes. It also helps you take over work from a colleague.
+
+It is separate from the devtwin command line tool. You need no account, no setup and no config file.
+
+## What it does
+
+| Part | What you see |
+| --- | --- |
+| `/devtwin:lesson` | Claude writes down one problem and its fix for the team. |
+| `/devtwin:handover` | Claude writes a note about unfinished work: what is done, what is next, and what to leave alone. |
+| `/devtwin:takeover` | Claude reads a colleague's note and compares it with the repository. It tells you what is missing, and starts only after your yes. |
+| `/devtwin:drafts` | You see the drafts on your machine and can remove them. |
+| Approval | Before each save, Claude Code shows the text and asks you. This is one question, also in auto mode and with `--dangerously-skip-permissions`. |
+| Session start | One short message, only if a draft waits or an earlier session here left work that is not pushed. |
+| Session end | At most one reminder in a session, and only after real changes. |
+
+You can also ask in your own words, for example "hand this over".
+
+## What you need
+
+- Claude Code 2.1.295 or later. Older versions ignore the setting that refuses a save when the approval hook cannot start.
+- Node.js 22 or later, and Git, on your `PATH`.
+- A project with a GitHub address as `origin`. Without one, there are no start and end messages.
+- A store: an MCP server with some of the tools below. Any server name works.
+
+| Tool | Used for |
+| --- | --- |
+| `log_learning`, `supersede_learning` | Lessons |
+| `save_handoff`, `list_handoffs`, `take_handoff`, `delete_handoff` | Handoffs |
+| `register_project` | Projects |
+
+Without a store, or when it is down, your text waits as a draft. The next session offers it again.
+
+## Install
+
+Your team's plugin marketplace lists this folder. Then one command is enough:
+
+```sh
+claude plugin install devtwin@<your-marketplace>
+```
+
+To try it from a clone of this repository:
+
+```sh
+claude --plugin-dir ./team
+```
+
+## What leaves your machine
+
+- **The plugin's scripts send nothing.** They make no network request. They run `git` and `ssh -G` only to read the state and the address of your project.
+- **The store gets the fields that you approved.** Claude calls the store's tool with exactly the text in the question.
+- **Claude reads the drafts**, as it reads all text in your session.
+- **The project is always `owner/repo`.** A login or a token in the address of your repository is never shown or sent.
+
+Before the question, the plugin checks the text. It refuses secrets in every text. In a handoff it also refuses email addresses, phone numbers, paths on your machine, and text of more than one line. In a lesson it warns about personal data. It compares `commit` and `pushed` with Git.
+
+These checks are patterns, and patterns miss things. They do not know names of people or clients. They miss a password in a plain sentence, such as "password is ...". They also refuse some harmless text. Read the text before you say yes.
+
+## Where drafts are
+
+Drafts are files in the plugin's data folder, `~/.claude/plugins/data/devtwin-<your-marketplace>/`. They never go into your repository. If Claude Code gives no usable folder, or the folder is inside your repository, the plugin writes no draft and says so.
+
+After a save or a no, the draft keeps its dates but not its text. Every draft goes after 30 days.
+
+## When something fails
+
+- **The approval hook fails or cannot start:** the save is refused.
+- **Another hook fails:** nothing happens, and your work goes on.
+- **Nobody can answer,** for example with `claude -p`: nothing is saved. The text waits as a draft.
+- **You turned hooks off** with `disableAllHooks`: the plugin cannot check or ask. A store can mark its tools with `anthropic/requiresUserInteraction`, and then Claude Code asks by itself.
+
+## Together with the devtwin command line tool
+
+You can use both.
+
+- The command line tool keeps private notes for you. This plugin shares notes with your team.
+- Both have a hook at the end of a turn. The one from the command line tool prints nothing, so you see one reminder.
+- The instruction block of the command line tool tells Claude to run `devtwin handoff write` when it stops. That note stays private. If you want one note for each stop, ask for `/devtwin:handover` when a colleague goes on, and for the private note when you go on yourself.
+
+## Remove it
+
+```sh
+claude plugin uninstall devtwin@<your-marketplace>
+```
+
+Claude Code also deletes the plugin's data folder with your drafts, unless you add `--keep-data`. What is in the store stays there.
+
+## Not checked yet
+
+The plugin was run on macOS only. The code is written for Windows and Linux too, but nobody has run it there.
+
+## For maintainers
+
+- **Raise `version` in `.claude-plugin/plugin.json` for each commit that a marketplace will point to.** Claude Code compares versions, so without a higher one nobody gets the update.
+- `scripts/lib/patterns.mjs` and `test/fixtures/team-text-cases.json` are copies that a store can share. Change the patterns, the table and the store together.
+- Keep `.mcp.json` without an `env` block. Claude Code 2.1.352 passes `CLAUDE_PLUGIN_DATA` to the server by itself. An entry that names it again arrives as the literal text `${CLAUDE_PLUGIN_DATA}`.
+- Set `DEVTWIN_DEBUG=1` to see the errors of the quiet hooks.
+- This folder has no dependencies and imports nothing from `src/`. The npm package does not contain it.
+- Tests: `node --test test/team-text.test.mjs test/team-hooks.test.mjs`, then `claude plugin validate team`.

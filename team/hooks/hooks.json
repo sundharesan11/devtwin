@@ -1,0 +1,43 @@
+{
+  "description": "devtwin: one yes before anything is shared, drafts on this machine, one reminder at the end of work",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|fork",
+        "hooks": [{ "type": "command", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/hook.mjs", "start"], "timeout": 20 }]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [{ "type": "command", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/hook.mjs", "prompt"], "timeout": 10 }]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "^mcp__.*__(log_learning|supersede_learning|register_project|save_handoff|delete_handoff|take_handoff)$",
+        "hooks": [{ "type": "command", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/approve.mjs"], "timeout": 30, "onFailure": "block" }]
+      },
+      {
+        "matcher": "^mcp__plugin_devtwin_devtwin__(save_draft|list_drafts|drop_draft)$",
+        "hooks": [{ "type": "command", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/hook.mjs", "own-tool"], "timeout": 10, "onFailure": "continue" }]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "^mcp__.*__(log_learning|save_handoff)$",
+        "hooks": [{ "type": "command", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/hook.mjs", "after"], "timeout": 10 }]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "^mcp__.*__(log_learning|save_handoff)$",
+        "hooks": [{ "type": "command", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/hook.mjs", "failed"], "timeout": 10 }]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [{ "type": "command", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/hook.mjs", "stop"], "timeout": 15 }]
+      }
+    ]
+  }
+}

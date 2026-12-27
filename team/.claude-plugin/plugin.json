@@ -1,0 +1,11 @@
+{
+  "name": "devtwin",
+  "displayName": "devtwin for teams",
+  "version": "0.1.0",
+  "description": "Drafts lessons and handoffs for your team, asks you once before anything is shared, and helps you take over a colleague's work. Works with any knowledge store that has the matching tools.",
+  "author": { "name": "devtwin" },
+  "homepage": "https://github.com/sundharesan11/devtwin/tree/main/team",
+  "repository": "https://github.com/sundharesan11/devtwin",
+  "license": "Apache-2.0",
+  "keywords": ["handoff", "lessons", "team", "approval"]
+}
