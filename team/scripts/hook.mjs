@@ -1,4 +1,4 @@
-// The hooks that help and never block: start, prompt, own-tool, after, failed, stop. Any error ends without a word.
+// The hooks that help and never block: start, prompt, own-tool, after, failed, stop, end. Any error ends without a word.
 // The check before a save is in approve.mjs.
 import { cleanUp, closeDraft, draftOfCall, flagOnce, keepWaiting, lastWork, readFlag, removeFlag, titleOf, waiting, writeFlag } from "./lib/drafts.mjs";
 import { branchOf, changedFiles, fullCommit, gitWasSilent, ownCommitsSince, repoOf, rootOf, unpushedCount } from "./lib/git.mjs";
@@ -99,6 +99,10 @@ function stop(input) {
   say("Stop", { additionalContext: "devtwin, once per session: is there something for the team? If you solved something that will help a colleague in another place, use the devtwin:lesson skill. If the task is not finished and somebody may have to go on with it, use the devtwin:handover skill. If you already wrote a note about this work in this session, do not write a second one. If there is nothing, say \"Nothing to share\" in one line and stop." });
 }
 
-const events = { start, prompt, "own-tool": ownTool, after, failed, stop };
+// Claude Code runs no hook at the moment of a person's no, and none at the end of that turn. If no prompt follows, this
+// is the first chance to remove the text of the draft.
+const end = (input) => settle(Date.now(), input.session_id);
+
+const events = { start, prompt, "own-tool": ownTool, after, failed, stop, end };
 try { events[process.argv[2]](await readInput()); }
 catch (error) { if (process.env.DEVTWIN_DEBUG) process.stderr.write(String(error?.stack) + "\n"); }

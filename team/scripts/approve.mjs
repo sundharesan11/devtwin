@@ -70,7 +70,12 @@ function decide(input) {
   const work = tool === "save_handoff" && !problems.length ? checkWork(fields, repo, input.cwd) : {};
   if (work.problem) problems.push(work.problem);
   if (problems.length) return answer("deny", refusal(problems));
-  if (warnings.length && firstTime(input.session_id, tool, fields)) return answer("deny", "Refused once by devtwin, nothing was sent. " + warnings.join(" ") + " The question may not show this to the person. Take it out and call again. If it must stay, tell the person in one line what is in the text and why, and call again with the same text.");
+  const once = [];
+  if (warnings.length) once.push(warnings.join(" ") + " The question may not show this to the person. Take it out and call again. If it must stay, tell the person in one line what is in the text and why, and call again with the same text.");
+  // An older store has no field for the title, and a hook does not see the fields that a tool has. So never more than once.
+  const untitled = tool === "supersede_learning" && !(typeof fields.title === "string" && fields.title.trim());
+  if (untitled) once.push("title (missing): the question would show only an id. Send the exact title of the old lesson as title. If the tool has no such field, tell the person that title in one line, and call again with the same fields.");
+  if (once.length && firstTime(input.session_id, tool, fields)) return answer("deny", "Refused once by devtwin, nothing was sent. " + once.join(" "));
 
   // The private copy. A problem with it is no reason to stop the save: the person still sees and approves the text.
   try {
@@ -83,12 +88,11 @@ function decide(input) {
   } catch { /* No copy this time. */ }
 
   // A store should mark all these tools. Then Claude Code asks by itself and shows no text of a hook, and both together
-  // still give one question. Without the mark, this answer is the question, and a program that hosts Claude Code can
-  // answer it for the person.
+  // still give one question. The mark tells a program that hosts Claude Code that a person must answer. Without it, this
+  // answer is the question, and such a program can say yes to it.
   const lines = {
     log_learning: [EVERYONE + " Project: " + (fields.repo ? oneLine(fields.repo, 100) : "none named")],
-    // An older store has no field for the title, and a hook does not see the fields that a tool has.
-    supersede_learning: ["This hides a lesson for everyone in your team.", fields.title ? "If the title in this call is not the lesson you mean, say no." : "The call has only an id. If Claude did not name the lesson's title above, say no."],
+    supersede_learning: ["This hides a lesson for everyone in your team.", untitled ? "The call has only an id. If Claude did not name the lesson's title above, say no." : "If the title in this call is not the lesson you mean, say no."],
     register_project: ["This adds a project to your team's store.", EVERYONE],
     save_handoff: [EVERYONE, work.line],
     delete_handoff: ["This deletes the handoff with all its versions, for everyone.", "If the task in this call is not the one you mean, say no."]

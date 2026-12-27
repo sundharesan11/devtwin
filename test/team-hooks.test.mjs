@@ -65,6 +65,7 @@ function session({ root = project(), data = join(base, "da ta " + ++count), id =
     done: (tool, response, callId = "toolu_1") => fire("PostToolUse", { ...common, tool_name: STORE + tool, tool_response: response, tool_use_id: callId }, options),
     failed: (tool, callId = "toolu_1") => fire("PostToolUseFailure", { ...common, tool_name: STORE + tool, error: "connection closed", tool_use_id: callId }, options),
     stop: (more = {}) => fire("Stop", { ...common, stop_hook_active: false, last_assistant_message: "Done.", background_tasks: [], ...more }, options),
+    end: () => fire("SessionEnd", { ...common, reason: "prompt_input_exit" }, options),
     drafts: () => existsSync(join(data, "drafts")) ? readdirSync(join(data, "drafts")).map((name) => JSON.parse(readFileSync(join(data, "drafts", name), "utf8"))) : []
   };
   return self;
@@ -98,11 +99,6 @@ test("approval asks for a lesson on any store and adds only short warnings", () 
   assert.equal(long.length, 5);
   assert.match(long[4], /a phone number.*a home folder path/);
   assert.equal(s.ask("register_project", { repo: "acme/demo" }).decision, "ask");
-  // The hook cannot see if the store's tool has the field title, so it never refuses a call without it.
-  const bare = s.ask("supersede_learning", { id: "l-1" }), named = s.ask("supersede_learning", { id: "l-1", title: "Old title" });
-  assert.deepEqual([bare.decision, named.decision], ["ask", "ask"]);
-  assert.match(bare.reason, /only an id/);
-  assert.match(named.reason, /\nIf the title in this call is not the lesson you mean, say no\./);
   assert.equal(s.ask("search_learnings", {}), null);
   assert.equal(s.ask("not_log_learning", {}), null);
 });
@@ -127,6 +123,22 @@ test("approval refuses a lesson with a contact or a home path once and then asks
   assert.deepEqual([1, 2, 3].map(() => s.ask("log_learning", secret).decision), ["deny", "deny", "deny"]);
   // Only a hash of the text is kept.
   for (const name of readdirSync(join(s.data, "sessions"))) assert.ok(!readFileSync(join(s.data, "sessions", name), "utf8").includes("555"));
+});
+test("approval refuses to replace a lesson without its title once and never blocks an older store", () => {
+  const s = session();
+  assert.match(s.ask("supersede_learning", { id: "l-1", title: "Old title" }).reason, /\nIf the title in this call is not the lesson you mean, say no\./);
+  for (const fields of [{ id: "l-1" }, { id: "l-1", titel: "Old title" }, { id: "l-1", title: " " }]) {
+    const first = s.ask("supersede_learning", fields);
+    assert.equal(first.decision, "deny", JSON.stringify(fields));
+    assert.match(first.reason, /nothing was sent\. title \(missing\): .*only an id.*Send the exact title.*no such field.*tell the person/);
+    const second = s.ask("supersede_learning", fields);
+    assert.equal(second.decision, "ask", JSON.stringify(fields));
+    assert.match(second.reason, /only an id/);
+  }
+  // Both reasons come together, so that there is one refusal and not two.
+  const both = { id: "l-2", reason: "Ask sam" + AT + "example.com" };
+  assert.match(s.ask("supersede_learning", both).reason, /an email address in reason.*title \(missing\)/);
+  assert.equal(s.ask("supersede_learning", both).decision, "ask");
 });
 test("approval asks for a lesson with a finding when it cannot remember the first call", () => {
   const data = join(base, "no folder"), s = session({ data });
@@ -358,6 +370,23 @@ test("approval never depends on who is there", () => {
   const uses = readFileSync(join(PLUGIN, "scripts/approve.mjs"), "utf8").split("\n").filter((x) => x.includes("personThere") && !x.startsWith("import"));
   assert.equal(uses.length, 1);
   assert.match(uses[0], /^\s*putDraft\(/);
+});
+test("draft loses its text after a no when the session ends without another prompt", () => {
+  const s = session(), other = session({ root: s.root, data: s.data });
+  for (const [x, id] of [[s, "toolu_1"], [other, "toolu_2"]]) {
+    x.prompt();
+    x.ask("log_learning", { ...LESSON, title: "Lesson " + id }, id);
+    writeFileSync(x.transcript, denied(id, "cli", "user"));
+  }
+  const r = s.end();
+  assert.deepEqual([r?.status, r?.out, r?.err], [0, null, ""]);
+  assert.deepEqual(s.drafts().map((x) => [x.state, x.fields?.title]).sort(), [["declined", undefined], ["waiting", "Lesson toolu_2"]]);
+  // A session that ends while the question is open keeps its draft.
+  const open = session();
+  open.ask("log_learning", LESSON);
+  writeFileSync(open.transcript, "{}\n");
+  open.end();
+  assert.deepEqual(open.drafts().map((x) => [x.state, x.fields]), [["waiting", LESSON]]);
 });
 test("draft of the same name in another project keeps its text", () => {
   const a = session(), b = session({ root: project("https://github.com/acme/other.git"), data: a.data });

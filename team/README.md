@@ -16,7 +16,7 @@ It is separate from the devtwin command line tool. You need no account, no setup
 | Your first prompt after a start or a resume | One short message, only if a draft waits or an earlier session here left work that is not pushed. |
 | Session end | At most one reminder in a session, and only after real changes. |
 
-The messages at the start and the end are for a person. The plugin sends none to a worker that Orca dispatched, or when it is not sure that somebody is there. An agent that another program started with an ordinary prompt can still get one. It cannot save by that alone, because the plugin asks before every save.
+The messages at the start and the end are for a person. The plugin sends none to a worker that Orca dispatched, or when it is not sure that somebody is there. An agent that another program started with an ordinary prompt can still get one. The message itself saves nothing. For a save, the same limits hold as in [When something fails](#when-something-fails).
 
 You can also ask in your own words, for example "hand this over".
 
@@ -58,7 +58,7 @@ claude --plugin-dir ./team
 - **Claude reads the drafts**, as it reads all text in your session.
 - **The project is always `owner/repo`.** A login or a token in the address of your repository is never shown or sent.
 
-Before the question, the plugin checks the text. It refuses secrets in every text. In a handoff it also refuses email addresses, phone numbers, paths on your machine, and text of more than one line. A lesson with an email address, a phone number, the path of a home folder or hidden characters is refused once. Claude takes that out, or tells you why it must stay and calls again with the same text. Then you get the question. The plugin compares `branch`, `commit` and `pushed` with Git. If Git does not answer in time, the question says so. An `ssh` that hangs has the same effect: the plugin then compares nothing. It refuses to delete a handoff without the name of its task.
+Before the question, the plugin checks the text. It refuses secrets in every text. In a handoff it also refuses email addresses, phone numbers, paths on your machine, and text of more than one line. A lesson with an email address, a phone number, the path of a home folder or hidden characters is refused once. Claude takes that out, or tells you why it must stay and calls again with the same text. Then you get the question. The plugin compares `branch`, `commit` and `pushed` with Git. If Git does not answer in time, the question says so. An `ssh` that hangs has the same effect: the plugin then compares nothing. It refuses to delete a handoff without the name of its task. It refuses once to replace a lesson without its title.
 
 These checks are patterns, and patterns miss things. They do not know names of people or clients. They miss a password in a plain sentence, such as "password is ...". They also refuse some harmless text. Read the text before you say yes.
 
@@ -66,7 +66,7 @@ These checks are patterns, and patterns miss things. They do not know names of p
 
 Drafts are files in the plugin's data folder, `~/.claude/plugins/data/devtwin-<your-marketplace>/`. They never go into your repository. If Claude Code gives no usable folder, or the folder is inside your repository, the plugin writes no draft and says so.
 
-After a save or a no, the draft keeps its dates but not its text. Every draft goes after 30 days.
+After a save or a no, the draft keeps its dates but not its text. Claude Code runs no hook at the moment of a no. So the text stays in the file until your next prompt or the end of the session. Every draft goes after 30 days.
 
 ## When something fails
 
@@ -74,7 +74,8 @@ After a save or a no, the draft keeps its dates but not its text. Every draft go
 - **Another hook fails:** nothing happens, and your work goes on.
 - **Nobody can answer,** for example with `claude -p`: nothing is saved. The text waits as a draft.
 - **You turned hooks off** with `disableAllHooks`: the plugin cannot check or ask. A store can mark its tools with `anthropic/requiresUserInteraction`, and then Claude Code asks by itself.
-- **Another program answers for you.** On a tool without the mark, a program that hosts Claude Code can say yes to the plugin's question, and you never see it. This was seen in Orca, in a session that skips permissions: the lesson was saved, and Claude Code's log looked as if a person had said yes. A `PermissionRequest` hook in your settings can do the same. With the mark, Orca showed the question and saved nothing before the answer. So a store should set the mark on every tool that saves or deletes. If yours does not, do not rely on the question in such a program.
+- **Another program answers for you.** On a tool without the mark, a program that hosts Claude Code can say yes to the plugin's question, and you never see it. This was seen in Orca, in a session that skips permissions: the lesson was saved, and Claude Code's log looked as if a person had said yes. A `PermissionRequest` hook in your settings can do the same. The mark tells the host that a person must answer. Hooks and settings cannot get past it. A host that ignores it still can. Orca was seen to obey it. So a store should set the mark on every tool that saves or deletes. If yours does not, or if you do not know your host, do not rely on the question there.
+- **A task can change its holder without a question.** `take_handoff` has no mark, because most tasks are free and need no question. So a host or such a hook can also say yes when Claude takes a task that a colleague still holds.
 
 ## Together with the devtwin command line tool
 

@@ -24,6 +24,6 @@ A colleague must be able to go on with this note and the repository alone, witho
 - **`HANDOFF_INVALID`:** a field is missing, too long or has the wrong form. Correct it and call again.
 - **`PROJECT_REPO_INVALID`:** `repo` is no GitHub address. Send the owner/repo that `save_draft` gave.
 - **`PROJECT_UNKNOWN`:** offer to call `register_project`.
-- **The person says no:** accept it. Do not ask again and do not save it elsewhere.
+- **The person says no:** accept it. Do not ask again and do not save it elsewhere. The no also removes the draft, so do not offer to delete it.
 - **No store, no handoff tools, or another error:** say in one line that the draft waits on this machine and will be offered in the next session. Go on with the work.
 - **Delete a handoff** (`delete_handoff`): read it with `list_handoffs` and its `id`, and name its task in the chat first. Then call with `id` and the exact `task`. If two tasks have similar names, ask which one. For `HANDOFF_INVALID` with the reason `wrong-task`, read the handoff again. Never try other names.
