@@ -20,6 +20,7 @@ Install devtwin with `npm i -g devtwin` and start with `devtwin demo`, a disposa
 | How do I set up my personal profile, skill templates and announcement watch? | [Personal harness](HARNESS.md) |
 | How do I turn on the weekly radar, advisory alerts and the review reminder? | [The radar](HARNESS.md#the-radar) and [Schedules](HARNESS.md#schedules) |
 | How do I share lessons with colleagues through a hub? | [Organization hub](HUB.md) |
+| How do I share lessons and handoffs through my team's knowledge store in Claude Code? | [Team plugin](../team/README.md) |
 | What works and what remains? | [Roadmap](ROADMAP.md) and [Limitations](LIMITATIONS.md) |
 
 ## Workflow and data contracts

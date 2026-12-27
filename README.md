@@ -61,6 +61,7 @@ Use devtwin alongside your agent orchestration, code review and CI/CD tools. You
 | Lessons | A "do" or "don't" with a reason, shown when matching code is in hand | [Lessons](https://github.com/sundharesan11/devtwin/blob/main/docs/AGENT-PROTOCOL.md#8-lessons-for-the-work-in-hand) |
 | Handoffs | The next step for the next session, in any agent | [Handoffs](https://github.com/sundharesan11/devtwin/blob/main/docs/HANDOFF.md) |
 | Team hub | Share lessons and "working on" notes through a Git repository your team hosts | [Organization hub](https://github.com/sundharesan11/devtwin/blob/main/docs/HUB.md) |
+| Team plugin | A separate Claude Code plugin: write lessons and handoffs for your team's knowledge store, with one question before each save | [devtwin for teams](https://github.com/sundharesan11/devtwin/blob/main/team/README.md) |
 | Personal harness | Use it as a personal-harness template: a private profile and skills built from templates | [Harness guide](https://github.com/sundharesan11/devtwin/blob/main/docs/HARNESS.md) |
 | Release radar | A weekly digest of releases and tools that touch your stack | [The radar](https://github.com/sundharesan11/devtwin/blob/main/docs/HARNESS.md#the-radar) |
 | Backup and undo | A daily encrypted backup, an audit log and `undo` | [Security model](https://github.com/sundharesan11/devtwin/blob/main/docs/SECURITY-MODEL.md#tiers) |

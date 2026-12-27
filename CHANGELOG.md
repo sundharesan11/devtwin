@@ -4,6 +4,10 @@ This file lists the notable changes in each devtwin release. The format follows 
 
 ## [Unreleased]
 
+### Added
+
+- **devtwin for teams, a Claude Code plugin in `team/`.** It writes lessons and handoffs for a team's knowledge store, shows each text in one question before it is saved, and helps you take over a colleague's work. It works with any MCP server that has the named tools. A text that nobody approved waits as a draft on your machine for 30 days. The plugin has its own version, needs no setup of the command line tool and is not in the npm package. See [its README](team/README.md).
+
 ## [0.1.0-alpha.3]
 
 Antigravity CLI and OpenCode join Claude Code, Codex and Gemini CLI. Agent-facing commands now run as written, and linked worktrees resolve. Upgrade with `npm i -g devtwin@alpha`, then follow [Upgrading](docs/UPGRADING.md).

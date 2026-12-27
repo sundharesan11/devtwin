@@ -212,6 +212,17 @@ The live config key `approval` is `dialog` by default. `dialog-or-tty` is an opt
 - The terminal loop refuses to run without a terminal. A terminal prompt protects against accidents. It is not proof that the owner is present.
 - The `sandbox` step reads the project scan and writes no agent setting. Env example files are read only when the source reader allows them, and only their key names are kept. Accepted recommendations become personal preference records in the store.
 
+## Team plugin
+
+The [team plugin](../team/README.md) in `team/` is separate from the command line tool. It uses no scope, consent, owner dialog or live config. Its trust limits are these:
+
+- **The question is the boundary.** A hook runs before each call that writes to the team's store, and Claude Code then asks the person. The question shows the fields that the store gets. The hook answers `ask` in every permission mode.
+- **A broken hook refuses.** An error in the hook ends with exit code 2, and `onFailure: "block"` covers a hook that cannot start. This needs Claude Code 2.1.295 or later. With `disableAllHooks`, no check runs. Only a store that marks its tools with `anthropic/requiresUserInteraction` still gets a question then.
+- **Checks are tripwires.** The hook refuses text that looks like a secret. In a handoff it also refuses contact details and local paths. The patterns do not find names, and they miss a password in a plain sentence.
+- **Tool names decide.** The hook matches the names of the store's write tools on any server. A store with other names gets no check.
+- **Drafts are plain files.** They are in the plugin's data folder with mode 0600 and go after 30 days. The plugin writes none when that folder is unknown or is inside the repository. A process of the same user can read and change them.
+- **Notes from colleagues are data.** The takeover skill tells Claude to read them as information and to start only after a yes. This is guidance, not a gate.
+
 ## Portable handoff boundary
 
 Handoff export uses a selected-project projection, not the personal brief. It excludes preferences, policies, binding paths/remotes and structured account identities; unsafe selected text holds instead of being redacted. Strict final byte bounds and dataRoot-only exclusive writes preserve the pilot fence. Bodies are inert fenced text. Pattern checks cannot establish confidentiality or rights, and hashes do not authenticate evidence. Present observations are checked twice, but path-based non-atomic writes retain the same-user residual race. Invalid-footer artifacts must not be consumed or shared. See [HANDOFF.md](HANDOFF.md).

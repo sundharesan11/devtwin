@@ -147,6 +147,14 @@ npm dist-tag add devtwin@<version> latest
 
 The release workflow never runs this command.
 
+### The team plugin
+
+The plugin in `team/` is not part of the npm package. A marketplace installs it from a commit of this repository, and it has its own version in `team/.claude-plugin/plugin.json`.
+
+1. Raise that `version` in each commit that you give to a marketplace. Without a higher version, Claude Code offers nobody the update.
+2. Run `claude plugin validate team`.
+3. Give the marketplace the full commit ID. The commit must be on GitHub.
+
 ### Compare the kit digest
 
 The draft release lists the kit ID, `npm:<version>+sha256:<digest>`. `devtwin kit install` prints the same digest for the installed package. The set-kit dialog shows it too. Compare them before you approve the dialog. A different digest means that the installed package is not the published tarball. [Upgrading](UPGRADING.md) gives the owner's steps.
