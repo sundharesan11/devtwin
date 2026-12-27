@@ -7,10 +7,13 @@ const PEOPLE = new Set(["cli", "claude-vscode", "claude-desktop", "orca"]);
 const DISPATCH = "You are a dispatched worker.";
 const FROM_PROGRAM = /^\s*(?:──── From: |<task-notification>|\[SYSTEM NOTIFICATION)/;
 
+// Keeps what the prompt says about the session. True when it can be from a person.
 export function notePrompt(session, prompt) {
-  if (typeof prompt !== "string" || !prompt.trim()) return;
-  if (prompt.slice(0, 400).includes(DISPATCH)) flagOnce(session, "worker");
-  else if (!FROM_PROGRAM.test(prompt)) flagOnce(session, "person");
+  if (typeof prompt !== "string" || !prompt.trim()) return false;
+  const worker = prompt.slice(0, 400).includes(DISPATCH);
+  if (!worker && FROM_PROGRAM.test(prompt)) return false;
+  flagOnce(session, worker ? "worker" : "person");
+  return !worker;
 }
 // Whether a person is there. Orca starts a worker the way a person starts a session, so only the prompts tell: a dispatch
 // makes a worker for good, and one ordinary prompt is needed. In an Orca chat ATTENDED is 0 for everybody, and the handle

@@ -13,7 +13,7 @@ It is separate from the devtwin command line tool. You need no account, no setup
 | `/devtwin:takeover` | Claude reads a colleague's note and compares it with the repository. It tells you what is missing, and starts only after your yes. |
 | `/devtwin:drafts` | You see the drafts on your machine and can remove them. |
 | Approval | Before each save, Claude Code shows the text and asks you. This is one question, also in auto mode and with `--dangerously-skip-permissions`. |
-| Your first prompt | One short message, only if a draft waits or an earlier session here left work that is not pushed. |
+| Your first prompt after a start or a resume | One short message, only if a draft waits or an earlier session here left work that is not pushed. |
 | Session end | At most one reminder in a session, and only after real changes. |
 
 The messages at the start and the end are for a person. The plugin sends none to a worker that Orca dispatched, or when it is not sure that somebody is there. An agent that another program started with an ordinary prompt can still get one, and this is harmless, because a save asks in every case.

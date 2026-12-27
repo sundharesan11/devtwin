@@ -86,6 +86,7 @@ export function flagOnce(session, name, value = {}) {
   catch (error) { if (error.code === "EEXIST") return false; throw error; }
 }
 export const readFlag = (session, name) => readJson(sessionFile(session, name));
+export const removeFlag = (session, name) => rmSync(sessionFile(session, name), { force: true });
 export const writeFlag = (session, name, value) => writeJson(sessionFile(session, name), value);
 // The newest session in this folder that left changes behind.
 export function lastWork(root, exceptSession) {

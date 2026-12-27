@@ -1075,6 +1075,8 @@
   "draft of the same name in another project keeps its text",
   "draft whose question is open is not replaced by another session",
   "draft of a call that nobody could answer is replaced when the same session calls again",
+  "draft is offered once after each start or resume and not after a compaction",
+  "a Git that gives no answer does not use up the offer",
   "draft goes with its session to another project",
   "draft without a project is not sent a second time",
   "drafts can be read by their owner only, also after a refused rename",

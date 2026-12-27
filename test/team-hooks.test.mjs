@@ -57,7 +57,7 @@ function session({ root = project(), data = join(base, "da ta " + ++count), id =
   const common = { session_id: id, cwd: root, transcript_path: join(base, id + ".jsonl"), permission_mode: "default" }, options = { data, env };
   const self = {
     root, data, id, transcript: common.transcript_path,
-    start: (more = {}) => fire("SessionStart", { ...common, source: "startup", ...more }, { ...options, matchOn: "startup" }),
+    start: (more = {}) => fire("SessionStart", { ...common, source: "startup", ...more }, { ...options, matchOn: more.source ?? "startup" }),
     prompt: (prompt = "hi") => fire("UserPromptSubmit", { ...common, prompt }, options),
     // What a person sees at the beginning: the start itself says nothing.
     offer: (prompt) => { assert.equal(self.start().says, null); return self.prompt(prompt).says; },
@@ -176,9 +176,10 @@ function preload(name, code) {
   writeFileSync(path, "import fs from \"node:fs\";\nimport child from \"node:child_process\";\nimport { syncBuiltinESMExports } from \"node:module\";\n" + code + "\nsyncBuiltinESMExports();\n");
   return { NODE_OPTIONS: "--import=" + pathToFileURL(path).href };
 }
+// Git gives no answer from the call with the number LATE_FROM on.
+const late = preload("late", "let calls = 0; const real = child.spawnSync;\nchild.spawnSync = (command, ...rest) => command === \"git\" && ++calls >= Number(process.env.LATE_FROM) ? { status: null, stdout: \"\", error: Object.assign(new Error(\"late\"), { code: \"ETIMEDOUT\" }) } : real(command, ...rest);");
 test("approval asks and says so when Git does not answer in time", () => {
   const root = project(), commit = git(root, "rev-parse", "HEAD");
-  const late = preload("late", "let calls = 0; const real = child.spawnSync;\nchild.spawnSync = (command, ...rest) => command === \"git\" && ++calls >= Number(process.env.LATE_FROM) ? { status: null, stdout: \"\", error: Object.assign(new Error(\"late\"), { code: \"ETIMEDOUT\" }) } : real(command, ...rest);");
   for (const LATE_FROM of ["1", "2", "3", "4", "5", "6"]) for (const fields of [{ branch: "main", commit, pushed: true }, { branch: "main", commit, pushed: false }]) {
     // The last call only compares a pushed commit with its branch.
     if (LATE_FROM === "6" && !fields.pushed) continue;
@@ -348,6 +349,41 @@ test("draft of a call that nobody could answer is replaced when the same session
   assert.deepEqual(s.drafts().map((x) => [x.fields.title, x.fields.solution, x.call.id]).sort(), [[LESSON.title, "Second text", "toolu_2"], ["Open elsewhere", LESSON.solution, "toolu_9"]].sort());
   s.done("log_learning", saved, "toolu_2");
   assert.deepEqual(s.drafts().map((x) => x.state).sort(), ["saved", "waiting"]);
+});
+test("draft is offered once after each start or resume and not after a compaction", () => {
+  const old = session();
+  old.ask("log_learning", LESSON); old.failed("log_learning");
+  const s = session({ root: old.root, data: old.data });
+  assert.match(s.offer(), /1 draft/);
+  for (const day of ["second", "third"]) {
+    assert.equal(s.start({ source: "resume" }).says, null);
+    // A person was here before, but this text is not from one.
+    for (const text of [MAIL, NOTICE]) assert.equal(s.prompt(text).says, null, day);
+    assert.match(s.prompt().says ?? "", /1 draft/, day);
+    assert.equal(s.prompt().says, null, day);
+    assert.equal(s.start({ source: "compact" }), null);
+    assert.equal(s.prompt().says, null, day + " after a compaction");
+  }
+  s.prompt(DISPATCH); s.start({ source: "resume" });
+  assert.equal(s.prompt().says, null, "a worker stays a worker");
+});
+test("a Git that gives no answer does not use up the offer", () => {
+  const slow = (s, LATE_FROM) => session({ root: s.root, data: s.data, id: s.id, env: { ...person, ...late, LATE_FROM } });
+  const s = session();
+  s.ask("log_learning", LESSON); s.failed("log_learning");
+  assert.equal(slow(s, "1").prompt().says, null);
+  assert.match(s.prompt().says ?? "", /1 draft/);
+  assert.equal(s.prompt().says, null);
+  // Only the note about unpushed work is missing: with a draft the offer comes, without one the next prompt tries again.
+  const a = worked();
+  a.stop();
+  const b = session({ root: a.root, data: a.data });
+  assert.equal(slow(b, "3").prompt().says, null);
+  assert.match(b.prompt().says ?? "", /1 commit on branch main not pushed/);
+  a.ask("log_learning", LESSON); a.failed("log_learning");
+  const c = session({ root: a.root, data: a.data });
+  assert.match(slow(c, "3").prompt().says ?? "", /1 draft/);
+  assert.equal(c.prompt().says, null);
 });
 test("draft goes with its session to another project", () => {
   const a = session(), b = session({ root: project("https://github.com/acme/other.git"), data: a.data, id: a.id });
