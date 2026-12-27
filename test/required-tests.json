@@ -1062,5 +1062,15 @@
   "draft server keeps a handoff, tells the truth from Git and joins it with the later call",
   "draft server never writes into the project when the data folder is not known",
   "no draft lands inside the repository, not through a link and not from a hook",
-  "draft server refuses unsafe and incomplete drafts and removes one on request"
+  "draft server refuses unsafe and incomplete drafts and removes one on request",
+  "approval refuses to delete a handoff without its task and says how to go on",
+  "approval checks the branch of a handoff with Git",
+  "approval asks and says so when Git does not answer in time",
+  "approval finds a secret in the name of a field",
+  "a chat in Orca counts as a person unless nobody attends it",
+  "draft of the same name in another project keeps its text",
+  "draft whose question is open is not replaced by another session",
+  "draft without a project is not sent a second time",
+  "drafts can be read by their owner only, also after a refused rename",
+  "CI runs the team plugin's tests on Windows"
 ]

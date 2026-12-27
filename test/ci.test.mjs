@@ -30,7 +30,7 @@ test("CI uses read-only pinned actions without privileged triggers or persistent
   // A newer run cancels an older one on a branch or pull request, but never on main: every merge gets a full result.
   assert.match(text, /cancel-in-progress: \$\{\{ github\.ref != 'refs\/heads\/main' \}\}/);
   const uses = [...text.matchAll(/uses: ([^\s]+)/g)].map(match => match[1]);
-  assert.equal(uses.length, 5);
+  assert.equal(uses.length, 7);
   for (const action of uses) assert.match(action, /^actions\/(?:checkout|setup-node)@[a-f0-9]{40}$/);
   assert.doesNotMatch(text, /pull_request_target|workflow_run|self-hosted|continue-on-error|secrets\.|upload-artifact|npm (?:publish|install|ci)|write-all/);
 });
@@ -43,6 +43,13 @@ test("CI runs the full matrix unless a pull request changes only the website or 
   assert.ok(text.includes('if [ "$GITHUB_EVENT_NAME" = pull_request ]'), "only a pull request can skip the full matrix");
   assert.ok(text.includes("grep -Ev '^(site/|docs/)|^[^/]+\\.md$'"), "only site, docs and top-level markdown count as docs-only");
   for (const value of ["npm run check:package", "npm run check:writing", "node --test test/docs.test.mjs test/package.test.mjs"]) assert.ok(text.includes(value), value);
+});
+
+test("CI runs the team plugin's tests on Windows", async () => {
+  const text = await readFile(workflowPath, "utf8"), job = /\n  team-windows:\n([\s\S]*?)(?=\n  \S|$)/.exec(text)[1];
+  assert.match(job, /    needs: scope\n    if: needs\.scope\.outputs\.full == 'true'\n    runs-on: windows-latest\n/);
+  assert.match(job, /persist-credentials: false/);
+  assert.match(job, /run: node --test test\/team-text\.test\.mjs test\/team-hooks\.test\.mjs/);
 });
 
 test("CI evaluates both Node versions without claiming Linux support and checks private acceptance results", async () => {
