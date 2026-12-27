@@ -56,7 +56,7 @@ claude --plugin-dir ./team
 - **Claude reads the drafts**, as it reads all text in your session.
 - **The project is always `owner/repo`.** A login or a token in the address of your repository is never shown or sent.
 
-Before the question, the plugin checks the text. It refuses secrets in every text. In a handoff it also refuses email addresses, phone numbers, paths on your machine, and text of more than one line. In a lesson it warns about personal data. It compares `branch`, `commit` and `pushed` with Git. If Git does not answer in time, the question says so. It refuses to delete a handoff without the name of its task.
+Before the question, the plugin checks the text. It refuses secrets in every text. In a handoff it also refuses email addresses, phone numbers, paths on your machine, and text of more than one line. In a lesson it warns about personal data. It compares `branch`, `commit` and `pushed` with Git. If Git does not answer in time, the question says so. An `ssh` that hangs has the same effect: the plugin then compares nothing. It refuses to delete a handoff without the name of its task.
 
 These checks are patterns, and patterns miss things. They do not know names of people or clients. They miss a password in a plain sentence, such as "password is ...". They also refuse some harmless text. Read the text before you say yes.
 

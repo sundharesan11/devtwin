@@ -4,8 +4,8 @@
 // in hooks.json covers the case that the script cannot start.
 import { checkFields, refusal } from "./lib/checks.mjs";
 import { flagOnce, putDraft } from "./lib/drafts.mjs";
-import { cleanRepo, fullCommit, gitWasSilent, isPushed, repoOf, unpushedCount, whereIs } from "./lib/git.mjs";
-import { attended, readInput } from "./lib/session.mjs";
+import { cleanRepo, fullCommit, gitWasSilent, isPushed, originHas, repoOf, whereIs } from "./lib/git.mjs";
+import { attended, readInput, settle } from "./lib/session.mjs";
 import { oneLine } from "./lib/text.mjs";
 
 const EVERYONE = "Everyone in your team can read this.", LONG_ROWS = 15;
@@ -38,9 +38,11 @@ function checkWork(fields, repo, cwd) {
   if (pushed === null) return problem("commit", "Git does not know it on this machine", "Take the commit from git rev-parse HEAD" + (hasBranch ? "." : ", or leave out commit and pushed."));
   if (fields.pushed !== pushed) return problem("pushed", "Git says that this commit is " + (pushed ? "" : "not ") + "pushed", "Send pushed: " + pushed + (pushed ? "." : ", or push first with the person's yes."));
   if (!pushed) return { line: "This commit is not pushed, so a colleague cannot get it yet." };
-  const ahead = place?.local && place.origin ? unpushedCount(cwd, branch) : 0;
+  // Finished work is often merged, and its branch is gone from origin.
+  if (!place || fields.state === "done") return {};
+  const there = originHas(cwd, branch, full);
   if (gitWasSilent()) return UNCHECKED;
-  return place && (!place.origin || ahead) ? { line: "Branch " + oneLine(branch, 80) + " is not on origin as it is here, so a colleague cannot get all of it yet." } : {};
+  return there ? {} : { line: "Branch " + oneLine(branch, 80) + " on origin does not have this commit." };
 }
 
 function decide(input) {
@@ -63,7 +65,11 @@ function decide(input) {
   // The private copy. A problem with it is no reason to stop the save: the person still sees and approves the text.
   try {
     flagOnce(input.session_id, "noted");
-    if (saves) putDraft({ kind, fields, project: repo, session: input.session_id, call: { id: input.tool_use_id, transcript: input.transcript_path, at: Date.now(), attended: attended() } });
+    // A refusal without a person gives no event. Without this, the same text would wait twice.
+    if (saves) {
+      settle(Date.now(), input.session_id);
+      putDraft({ kind, fields, project: repo, session: input.session_id, call: { id: input.tool_use_id, transcript: input.transcript_path, at: Date.now(), attended: attended() } });
+    }
   } catch { /* No copy this time. */ }
 
   const lines = {

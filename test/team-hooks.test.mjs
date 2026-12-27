@@ -149,16 +149,20 @@ test("approval checks the branch of a handoff with Git", () => {
   for (const branch of ["no-such-branch", "origin/main", "--all", "main~0"]) assert.match(ask({ branch, commit: first, pushed: true }).reason, /branch \(Git knows it neither here nor on origin\)/, branch);
   // A branch with this commit that nobody else has, although the commit itself is on origin.
   git(s.root, "branch", "never-pushed");
-  assert.match(ask({ branch: "never-pushed", commit: first, pushed: true }).reason, /\nBranch never-pushed is not on origin as it is here/);
+  assert.match(ask({ branch: "never-pushed", commit: first, pushed: true }).reason, /\nBranch never-pushed on origin does not have this commit/);
+  // Finished work: it is merged, and only the branch here is left.
+  assert.equal(ask({ branch: "never-pushed", commit: first, pushed: true, state: "done" }).reason, "Everyone in your team can read this.");
   git(s.root, "push", "-q", "origin", "never-pushed");
   assert.equal(ask({ branch: "never-pushed", commit: first, pushed: true }).reason, "Everyone in your team can read this.");
-  // Later work on the branch that is only here.
+  // Later work on the branch that is only here does not matter: the note names the commit that origin has.
   const later = commit(s.root, "b.txt");
-  assert.match(ask({ branch: "main", commit: first, pushed: true }).reason, /\nBranch main is not on origin as it is here/);
+  assert.equal(ask({ branch: "main", commit: first, pushed: true }).reason, "Everyone in your team can read this.");
   assert.match(ask({ branch: "main", commit: later, pushed: false }).reason, /\nThis commit is not pushed/);
   // A branch of a colleague is known from origin only.
   git(s.root, "push", "-q", "origin", "main:theirs");
   assert.equal(ask({ branch: "theirs", commit: later, pushed: true }).reason, "Everyone in your team can read this.");
+  // Both are on origin, but the commit is there only under another name.
+  assert.match(ask({ branch: "main", commit: later, pushed: true }).reason, /\nBranch main on origin does not have this commit/);
   // Another project: nothing here can be compared, and the question says so.
   const other = s.ask("save_handoff", { ...note, repo: "acme/other", branch: "main" });
   assert.deepEqual([other.decision, other.reason.split("\n")[1]], ["ask", "This folder is not a clone of the project, so the branch was not checked."]);
@@ -173,7 +177,7 @@ test("approval asks and says so when Git does not answer in time", () => {
   const root = project(), commit = git(root, "rev-parse", "HEAD");
   const late = preload("late", "let calls = 0; const real = child.spawnSync;\nchild.spawnSync = (command, ...rest) => command === \"git\" && ++calls >= Number(process.env.LATE_FROM) ? { status: null, stdout: \"\", error: Object.assign(new Error(\"late\"), { code: \"ETIMEDOUT\" }) } : real(command, ...rest);");
   for (const LATE_FROM of ["1", "2", "3", "4", "5", "6"]) for (const fields of [{ branch: "main", commit, pushed: true }, { branch: "main", commit, pushed: false }]) {
-    // The last call only counts the commits of a pushed branch.
+    // The last call only compares a pushed commit with its branch.
     if (LATE_FROM === "6" && !fields.pushed) continue;
     const s = session({ root, env: { ...person, ...late, LATE_FROM } }), r = s.ask("save_handoff", { repo: "acme/demo", task: "Login", next: "Write the test", ...fields });
     assert.equal(r.decision, "ask", LATE_FROM + r.reason);
@@ -285,6 +289,24 @@ test("draft whose question is open is not replaced by another session", () => {
   b.done("save_handoff", saved, "toolu_2");
   a.failed("save_handoff", "toolu_1");
   assert.deepEqual(a.drafts().map((x) => [x.state, x.fields?.next]).sort(), [["saved", undefined], ["waiting", "First text"]]);
+});
+test("draft of a call that nobody could answer is replaced when the same session calls again", () => {
+  const s = session({ env: nobody }), other = session({ root: s.root, data: s.data });
+  other.ask("log_learning", { ...LESSON, title: "Open elsewhere" }, "toolu_9");
+  // A result that only the call's own session may read as the end of the call.
+  writeFileSync(other.transcript, denied("toolu_9", "sdk-cli", "config"));
+  s.ask("log_learning", LESSON);
+  writeFileSync(s.transcript, denied("toolu_1", "sdk-cli", "config"));
+  s.ask("log_learning", { ...LESSON, solution: "Second text" }, "toolu_2");
+  assert.deepEqual(s.drafts().map((x) => [x.fields.title, x.fields.solution, x.call.id]).sort(), [[LESSON.title, "Second text", "toolu_2"], ["Open elsewhere", LESSON.solution, "toolu_9"]].sort());
+  s.done("log_learning", saved, "toolu_2");
+  assert.deepEqual(s.drafts().map((x) => x.state).sort(), ["saved", "waiting"]);
+});
+test("draft goes with its session to another project", () => {
+  const a = session(), b = session({ root: project("https://github.com/acme/other.git"), data: a.data, id: a.id });
+  a.ask("log_learning", LESSON); a.failed("log_learning");
+  b.ask("log_learning", LESSON, "toolu_2"); b.done("log_learning", saved, "toolu_2");
+  assert.deepEqual(a.drafts().map((x) => [x.project, x.state]), [["acme/other", "saved"]]);
 });
 test("draft without a project is not sent a second time", () => {
   const a = session({ root: base }), b = session({ data: a.data });

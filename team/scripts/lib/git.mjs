@@ -54,6 +54,8 @@ export function isPushed(cwd, commit) {
   const out = git(cwd, ["for-each-ref", "--count=1", "--format=%(refname)", "--contains", commit, "refs/remotes/origin"]);
   return out === null ? null : out.trim() !== "";
 }
+// Whether this branch on origin has the commit. False also when origin has no such branch.
+export const originHas = (cwd, branch, commit) => git(cwd, ["merge-base", "--is-ancestor", commit, "refs/remotes/origin/" + branch]) !== null;
 export function unpushedCount(cwd, branch) {
   const out = line(git(cwd, ["rev-list", "--count", branch ? "refs/heads/" + branch : "HEAD", "--not", "--remotes=origin"]));
   return out === null ? null : Number(out);

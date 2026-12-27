@@ -30,8 +30,9 @@ export function howItEnded(call) {
     return "open";
   } catch { return "unclear"; }
 }
-export function settle(now = Date.now()) {
-  for (const draft of waiting()) if (draft.call) {
+// With a session, only the calls of that one.
+export function settle(now = Date.now(), session = null) {
+  for (const draft of waiting()) if (draft.call && (!session || draft.session === session)) {
     const end = howItEnded(draft.call);
     if (end === "declined") closeDraft(draft, "declined");
     // An open question may still be on the screen of another session. After ten minutes the draft is offered again.
