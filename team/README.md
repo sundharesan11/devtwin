@@ -18,6 +18,8 @@ It is separate from the devtwin command line tool. You need no account, no setup
 
 You can also ask in your own words, for example "hand this over".
 
+In default mode, Claude Code can also ask before Claude uses a tool that only reads, such as `list_handoffs` or the search. Choose "don't ask again" once for each of these. Do not choose it for a tool that saves or deletes.
+
 ## What you need
 
 - Claude Code 2.1.295 or later. Older versions ignore the setting that refuses a save when the approval hook cannot start.
@@ -54,7 +56,7 @@ claude --plugin-dir ./team
 - **Claude reads the drafts**, as it reads all text in your session.
 - **The project is always `owner/repo`.** A login or a token in the address of your repository is never shown or sent.
 
-Before the question, the plugin checks the text. It refuses secrets in every text. In a handoff it also refuses email addresses, phone numbers, paths on your machine, and text of more than one line. In a lesson it warns about personal data. It compares `commit` and `pushed` with Git.
+Before the question, the plugin checks the text. It refuses secrets in every text. In a handoff it also refuses email addresses, phone numbers, paths on your machine, and text of more than one line. In a lesson it warns about personal data. It compares `branch`, `commit` and `pushed` with Git. If Git does not answer in time, the question says so. It refuses to delete a handoff without the name of its task.
 
 These checks are patterns, and patterns miss things. They do not know names of people or clients. They miss a password in a plain sentence, such as "password is ...". They also refuse some harmless text. Read the text before you say yes.
 
@@ -70,6 +72,7 @@ After a save or a no, the draft keeps its dates but not its text. Every draft go
 - **Another hook fails:** nothing happens, and your work goes on.
 - **Nobody can answer,** for example with `claude -p`: nothing is saved. The text waits as a draft.
 - **You turned hooks off** with `disableAllHooks`: the plugin cannot check or ask. A store can mark its tools with `anthropic/requiresUserInteraction`, and then Claude Code asks by itself.
+- **Another program answers for you.** A `PermissionRequest` hook in your settings can say yes to a question, and then you never see it. A marked tool still asks you. Leave `log_learning`, `supersede_learning` and `register_project` without the mark: it hides the plugin's warnings about an email address or a phone number, and these are worth more. So check your settings for such a hook.
 
 ## Together with the devtwin command line tool
 
@@ -89,13 +92,14 @@ Claude Code also deletes the plugin's data folder with your drafts, unless you a
 
 ## Not checked yet
 
-The plugin was run on macOS only. The code is written for Windows and Linux too, but nobody has run it there.
+The plugin was run in Claude Code on macOS only. The code is written for Windows and Linux too. CI has a job that runs the plugin's tests on Windows, but nobody has used the plugin in a session there.
 
 ## For maintainers
 
 - **Raise `version` in `.claude-plugin/plugin.json` for each commit that a marketplace will point to.** Claude Code compares versions, so without a higher one nobody gets the update.
 - `scripts/lib/patterns.mjs` and `test/fixtures/team-text-cases.json` are copies that a store can share. Change the patterns, the table and the store together.
 - Keep `.mcp.json` without an `env` block. Claude Code 2.1.352 passes `CLAUDE_PLUGIN_DATA` to the server by itself. An entry that names it again arrives as the literal text `${CLAUDE_PLUGIN_DATA}`.
+- A store needs `id` and `task` in `delete_handoff`, and refuses with `HANDOFF_INVALID` and the reason `wrong-task` when they do not belong together.
 - Set `DEVTWIN_DEBUG=1` to see the errors of the quiet hooks.
 - This folder has no dependencies and imports nothing from `src/`. The npm package does not contain it.
 - Tests: `node --test test/team-text.test.mjs test/team-hooks.test.mjs`, then `claude plugin validate team`.

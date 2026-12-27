@@ -2,7 +2,7 @@
 import { readFileSync, statSync } from "node:fs";
 import { closeDraft, keepWaiting, waiting } from "./drafts.mjs";
 
-const PEOPLE = new Set(["cli", "claude-vscode", "claude-desktop"]);
+const PEOPLE = new Set(["cli", "claude-vscode", "claude-desktop", "orca"]);
 // True only when a person surely sits in front of the session. Anything unknown counts as nobody.
 export const attended = (env = process.env) => PEOPLE.has(env.CLAUDE_CODE_ENTRYPOINT) && env.CLAUDE_CODE_SESSION_ATTENDED !== "0";
 
@@ -16,7 +16,7 @@ export async function readInput() {
 const MAX_TRANSCRIPT = 128 << 20;
 // How a call ended, from the session's transcript: "declined", "open" (no result yet) or "unclear". The "no" of a person
 // and the automatic refusal in a session without a person have the same toolDenialKind. Only the entry point and the
-// source of the decision tell them apart. This file's form is internal to Claude Code, so every doubt is "unclear".
+// source of the decision tell them apart. A "no" where nobody sat (call.attended is false) is never a person's. This file's form is internal to Claude Code, so every doubt is "unclear".
 export function howItEnded(call) {
   try {
     if (statSync(call.transcript).size > MAX_TRANSCRIPT) return "unclear";
@@ -25,7 +25,7 @@ export function howItEnded(call) {
       let row;
       try { row = JSON.parse(text); } catch { continue; }
       if (!Array.isArray(row.message?.content) || !row.message.content.some((x) => x?.type === "tool_result" && x.tool_use_id === call.id)) continue;
-      return row.toolDenialKind === "user-rejected" && PEOPLE.has(row.entrypoint) && row.permissionDecision?.source !== "config" ? "declined" : "unclear";
+      return row.toolDenialKind === "user-rejected" && call.attended !== false && PEOPLE.has(row.entrypoint) && row.permissionDecision?.source !== "config" ? "declined" : "unclear";
     }
     return "open";
   } catch { return "unclear"; }

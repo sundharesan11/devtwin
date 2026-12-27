@@ -13,7 +13,7 @@ A colleague must be able to go on with this note and the repository alone, witho
    - `task`: a short name. `next`: the first thing to do, concrete enough to start.
    - `done`, `blocked_by`, `do_not_touch`, `finish_line` (how to see that it is finished), `pull_request`, `ticket`: only if there is something to say. Leave the others out: no `null`, no empty text and no fields of your own.
    - No secrets, email addresses, phone numbers or home folder paths. Name a file by its path in the repository.
-4. Call the store's `save_handoff` with these fields and with `repo`, `branch`, `commit` and `pushed` from the answer of `save_draft`. If you committed or pushed after that, take the new values from Git. Claude Code shows the person the text and asks. That question is the only one: do not ask in the chat before it.
+4. Call the store's `save_handoff` with these fields and with `repo`, `branch`, `commit` and `pushed` from the answer of `save_draft`. If you committed or pushed after that, take the new values from Git. If some work has no commit or no push yet, say so in one line before the call. Claude Code shows the person the text and asks. That question is the only one: do not ask in the chat before it. If you change the task name, call `drop_draft` for the old draft.
 5. Say in one line what happened, and if the branch still needs a push.
 
 **Finished?** Save the same task with `state: "done"` and the right `base_version`. A save replaces the whole note, so give the fields again: `done`, `branch`, `commit`, `pushed`, `pull_request` and what else is still true. The same holds for every later save of an open note.
@@ -26,4 +26,4 @@ A colleague must be able to go on with this note and the repository alone, witho
 - **`PROJECT_UNKNOWN`:** offer to call `register_project`.
 - **The person says no:** accept it. Do not ask again and do not save it elsewhere.
 - **No store, no handoff tools, or another error:** say in one line that the draft waits on this machine and will be offered in the next session. Go on with the work.
-- **Delete a handoff** (`delete_handoff`): name its task in the chat first, because the question shows only an id.
+- **Delete a handoff** (`delete_handoff`): read it with `list_handoffs` and its `id`, and name its task in the chat first. Then call with `id` and the exact `task`. If two tasks have similar names, ask which one. For `HANDOFF_INVALID` with the reason `wrong-task`, read the handoff again. Never try other names.

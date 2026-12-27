@@ -3,9 +3,10 @@
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 
 const base = realpathSync(mkdtempSync(join(tmpdir(), "devtwin team ")));
 after(() => rmSync(base, { recursive: true, force: true }));
@@ -125,10 +126,65 @@ test("approval compares commit and pushed of a handoff with Git", () => {
 test("approval asks for every save and delete of a handoff in every mode, whether or not the store marks its tools", () => {
   // The hook does not learn about the mark, so its answer is the same with and without it.
   const s = session(), note = { repo: "acme/demo", task: "Login", next: "Write the test" };
-  for (const permission_mode of ["default", "auto", "acceptEdits", "bypassPermissions", "dontAsk"]) for (const [tool, fields] of [["save_handoff", note], ["delete_handoff", { id: "h-1" }]]) assert.equal(s.ask(tool, fields, "t", { permission_mode }).decision, "ask", tool + " " + permission_mode);
+  for (const permission_mode of ["default", "auto", "acceptEdits", "bypassPermissions", "dontAsk"]) for (const [tool, fields] of [["save_handoff", note], ["delete_handoff", { id: "h-1", task: "Login" }]]) assert.equal(s.ask(tool, fields, "t", { permission_mode }).decision, "ask", tool + " " + permission_mode);
   assert.equal(s.ask("save_handoff", { ...note, next: "Ask sam" + AT + "example.com" }, "t", { permission_mode: "bypassPermissions" }).decision, "deny");
   assert.equal(session({ env: nobody }).ask("save_handoff", note).decision, "ask");
   assert.match(session({ env: nobody }).ask("log_learning", LESSON).reason, /nothing is saved\. A lesson or handoff then waits as a draft/);
+});
+test("approval refuses to delete a handoff without its task and says how to go on", () => {
+  const s = session();
+  for (const fields of [{ id: "h-1" }, { id: "h-1", task: " " }, { id: "h-1", task: 7 }]) {
+    const r = s.ask("delete_handoff", fields, "t", { permission_mode: "bypassPermissions" });
+    assert.equal(r.decision, "deny");
+    assert.match(r.reason, /task \(missing\): .*list_handoffs.*tell the person.*call delete_handoff again with id and task/);
+  }
+  assert.match(s.ask("delete_handoff", { id: "h-1", task: "Login" }).reason, /^This deletes the handoff with all its versions, for everyone\.\nIf the task in this call/);
+});
+test("approval checks the branch of a handoff with Git", () => {
+  const s = session(), first = git(s.root, "rev-parse", "HEAD"), note = { repo: "acme/demo", task: "Login", next: "Write the test" };
+  const ask = (fields) => s.ask("save_handoff", { ...note, ...fields });
+  assert.deepEqual([ask({ branch: "main", commit: first, pushed: true }).decision, ask({ branch: "main", commit: first, pushed: true }).reason], ["ask", "Everyone in your team can read this."]);
+  assert.match(ask({ branch: "main" }).reason, /commit \(missing for this branch\)/);
+  assert.match(ask({ branch: "main", commit: first }).reason, /Send pushed: true/);
+  for (const branch of ["no-such-branch", "origin/main", "--all", "main~0"]) assert.match(ask({ branch, commit: first, pushed: true }).reason, /branch \(Git knows it neither here nor on origin\)/, branch);
+  // A branch with this commit that nobody else has, although the commit itself is on origin.
+  git(s.root, "branch", "never-pushed");
+  assert.match(ask({ branch: "never-pushed", commit: first, pushed: true }).reason, /\nBranch never-pushed is not on origin as it is here/);
+  git(s.root, "push", "-q", "origin", "never-pushed");
+  assert.equal(ask({ branch: "never-pushed", commit: first, pushed: true }).reason, "Everyone in your team can read this.");
+  // Later work on the branch that is only here.
+  const later = commit(s.root, "b.txt");
+  assert.match(ask({ branch: "main", commit: first, pushed: true }).reason, /\nBranch main is not on origin as it is here/);
+  assert.match(ask({ branch: "main", commit: later, pushed: false }).reason, /\nThis commit is not pushed/);
+  // A branch of a colleague is known from origin only.
+  git(s.root, "push", "-q", "origin", "main:theirs");
+  assert.equal(ask({ branch: "theirs", commit: later, pushed: true }).reason, "Everyone in your team can read this.");
+  // Another project: nothing here can be compared, and the question says so.
+  const other = s.ask("save_handoff", { ...note, repo: "acme/other", branch: "main" });
+  assert.deepEqual([other.decision, other.reason.split("\n")[1]], ["ask", "This folder is not a clone of the project, so the branch was not checked."]);
+});
+// Loaded into a hook before its own code, to give it an answer of the system that a test cannot cause everywhere.
+function preload(name, code) {
+  const path = join(base, name + ".mjs");
+  writeFileSync(path, "import fs from \"node:fs\";\nimport child from \"node:child_process\";\nimport { syncBuiltinESMExports } from \"node:module\";\n" + code + "\nsyncBuiltinESMExports();\n");
+  return { NODE_OPTIONS: "--import=" + pathToFileURL(path).href };
+}
+test("approval asks and says so when Git does not answer in time", () => {
+  const root = project(), commit = git(root, "rev-parse", "HEAD");
+  const late = preload("late", "let calls = 0; const real = child.spawnSync;\nchild.spawnSync = (command, ...rest) => command === \"git\" && ++calls >= Number(process.env.LATE_FROM) ? { status: null, stdout: \"\", error: Object.assign(new Error(\"late\"), { code: \"ETIMEDOUT\" }) } : real(command, ...rest);");
+  for (const LATE_FROM of ["1", "2", "3", "4", "5", "6"]) for (const fields of [{ branch: "main", commit, pushed: true }, { branch: "main", commit, pushed: false }]) {
+    // The last call only counts the commits of a pushed branch.
+    if (LATE_FROM === "6" && !fields.pushed) continue;
+    const s = session({ root, env: { ...person, ...late, LATE_FROM } }), r = s.ask("save_handoff", { repo: "acme/demo", task: "Login", next: "Write the test", ...fields });
+    assert.equal(r.decision, "ask", LATE_FROM + r.reason);
+    assert.match(r.reason, /\nGit gave no answer, so the branch was not checked\./, LATE_FROM);
+    assert.equal(s.drafts().length, 1);
+  }
+});
+test("approval finds a secret in the name of a field", () => {
+  const s = session(), secret = "ghp" + "_" + "a1B2c3D4e5F6g7H8i9J0k1L2";
+  for (const fields of [{ ...LESSON, [secret]: "x" }, { ...LESSON, source_artifact: { [secret]: 1 } }]) assert.equal(s.ask("log_learning", fields).decision, "deny");
+  assert.deepEqual(s.drafts(), []);
 });
 test("approval asks before a task is taken from a colleague and not for a free one", () => {
   const s = session();
@@ -199,6 +255,54 @@ test("draft is declined after the no of a person and not offered again", () => {
   const [draft] = s.drafts();
   assert.deepEqual([draft.state, draft.fields], ["declined", undefined]);
   assert.equal(session({ root: s.root, data: s.data }).start().says, null);
+});
+test("a chat in Orca counts as a person unless nobody attends it", () => {
+  const orca = { CLAUDE_CODE_ENTRYPOINT: "orca", CLAUDE_CODE_SESSION_ATTENDED: "1" }, worker = { ...orca, CLAUDE_CODE_SESSION_ATTENDED: "0" };
+  assert.match(worked({ env: orca }).stop().says, /once per session/);
+  assert.equal(worked({ env: worker }).stop().says, null);
+  for (const [env, state] of [[orca, "declined"], [worker, "waiting"]]) {
+    const s = session({ env });
+    s.ask("log_learning", LESSON);
+    writeFileSync(s.transcript, denied("toolu_1", "orca", "user"));
+    s.prompt();
+    assert.equal(s.drafts()[0].state, state);
+  }
+  const s = session();
+  s.ask("log_learning", LESSON); s.failed("log_learning");
+  assert.match(session({ root: s.root, data: s.data, env: orca }).start().says, /1 draft/);
+  assert.equal(session({ root: s.root, data: s.data, env: worker }).start().says, null);
+});
+test("draft of the same name in another project keeps its text", () => {
+  const a = session(), b = session({ root: project("https://github.com/acme/other.git"), data: a.data });
+  a.ask("log_learning", LESSON); a.failed("log_learning");
+  b.ask("log_learning", { ...LESSON, repo: "acme/other", solution: "Another fix" }, "toolu_2");
+  assert.deepEqual(a.drafts().map((x) => [x.project, x.fields.solution]).sort(), [["acme/demo", LESSON.solution], ["acme/other", "Another fix"]]);
+});
+test("draft whose question is open is not replaced by another session", () => {
+  const note = { repo: "acme/demo", task: "Login", next: "First text" }, a = session(), b = session({ root: a.root, data: a.data });
+  a.ask("save_handoff", note, "toolu_1");
+  b.ask("save_handoff", { ...note, next: "Second text" }, "toolu_2");
+  b.done("save_handoff", saved, "toolu_2");
+  a.failed("save_handoff", "toolu_1");
+  assert.deepEqual(a.drafts().map((x) => [x.state, x.fields?.next]).sort(), [["saved", undefined], ["waiting", "First text"]]);
+});
+test("draft without a project is not sent a second time", () => {
+  const a = session({ root: base }), b = session({ data: a.data });
+  a.ask("log_learning", LESSON); a.failed("log_learning");
+  b.ask("log_learning", LESSON, "toolu_2"); b.done("log_learning", saved, "toolu_2");
+  assert.deepEqual(b.drafts().map((x) => x.state), ["saved"]);
+});
+test("drafts can be read by their owner only, also after a refused rename", () => {
+  const refused = preload("refused", "fs.renameSync = () => { throw Object.assign(new Error(\"in use\"), { code: \"EPERM\" }); };");
+  for (const env of [person, { ...person, ...refused }]) {
+    const s = session({ env });
+    s.ask("log_learning", LESSON);
+    s.failed("log_learning");
+    const names = readdirSync(join(s.data, "drafts"));
+    assert.deepEqual([names.length, names[0].endsWith(".json"), s.drafts()[0].call, s.drafts()[0].fields], [1, true, null, LESSON]);
+    // Windows has no such rights: there the person's own profile folder protects the files.
+    if (process.platform !== "win32") for (const [path, mode] of [["drafts", 0o700], ["sessions", 0o700], [join("drafts", names[0]), 0o600], [join("sessions", readdirSync(join(s.data, "sessions"))[0]), 0o600]]) assert.equal(statSync(join(s.data, path)).mode & 0o777, mode, path);
+  }
 });
 test("draft waits when a session without a person refused, or the transcript is not readable", () => {
   for (const text of [denied("toolu_1", "sdk-cli", "config"), denied("toolu_1", "cli", "config"), denied("toolu_1", "new-thing", "user"), null]) {

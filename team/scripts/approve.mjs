@@ -4,8 +4,8 @@
 // in hooks.json covers the case that the script cannot start.
 import { checkFields, refusal } from "./lib/checks.mjs";
 import { flagOnce, putDraft } from "./lib/drafts.mjs";
-import { cleanRepo, fullCommit, isPushed, repoOf } from "./lib/git.mjs";
-import { readInput } from "./lib/session.mjs";
+import { cleanRepo, fullCommit, gitWasSilent, isPushed, repoOf, unpushedCount, whereIs } from "./lib/git.mjs";
+import { attended, readInput } from "./lib/session.mjs";
 import { oneLine } from "./lib/text.mjs";
 
 const EVERYONE = "Everyone in your team can read this.", LONG_ROWS = 15;
@@ -15,16 +15,32 @@ function answer(decision, reason) {
   process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: decision, permissionDecisionReason: reason } }));
 }
 
-// Compares commit and pushed with Git on this machine, so that the question shows the truth.
-function pushProblem(fields, cwd) {
-  if (fields.commit === undefined) return fields.pushed === undefined ? null : { field: "pushed", reason: "there is no commit to go with it", fix: "Add the commit, or leave out pushed." };
+// Compares branch, commit and pushed with Git on this machine, so that the question shows the truth. Gives a problem, or a
+// line for the question, or nothing. Stops at the first call that Git leaves without an answer: a slow Git refuses nothing.
+const UNCHECKED = { line: "Git gave no answer, so the branch was not checked. The same holds for commit and pushed." };
+function checkWork(fields, repo, cwd) {
+  const problem = (field, reason, fix) => ({ problem: { field, reason, fix } });
+  const { branch } = fields, hasBranch = branch !== undefined, hasCommit = fields.commit !== undefined;
+  if (!hasCommit && !hasBranch) return fields.pushed === undefined ? {} : problem("pushed", "there is no commit to go with it", "Add the commit, or leave out pushed.");
   const commit = String(fields.commit), named = cleanRepo(fields.repo, () => null) ?? String(fields.repo ?? "").toLowerCase();
-  if (!/^[0-9a-f]{7,40}$/i.test(commit)) return { field: "commit", reason: "not a commit", fix: "Give 7 to 40 hexadecimal characters." };
-  if (repoOf(cwd) !== named) return { field: "commit", reason: "the present folder is not a clone of this repository, so nobody can check it", fix: "Go to the project's folder, or leave out commit and pushed." };
+  if (hasCommit && !/^[0-9a-f]{7,40}$/i.test(commit)) return problem("commit", "not a commit", "Give 7 to 40 hexadecimal characters.");
+  if (gitWasSilent()) return UNCHECKED;
+  if (repo !== named) {
+    if (hasCommit || fields.pushed !== undefined) return problem(hasCommit ? "commit" : "pushed", "the present folder is not a clone of this repository, so nobody can check it", "Go to the project's folder, or leave out commit and pushed.");
+    return { line: "This folder is not a clone of the project, so the branch was not checked." };
+  }
+  const place = hasBranch ? whereIs(cwd, branch) : null;
+  if (gitWasSilent()) return UNCHECKED;
+  if (place && !place.local && !place.origin) return problem("branch", "Git knows it neither here nor on origin", "Take the name from git branch --show-current, or run git fetch first. If the branch is gone, leave it out.");
+  if (!hasCommit) return problem("commit", "missing for this branch", "Send commit and pushed too, as save_draft gives them.");
   const full = fullCommit(cwd, commit), pushed = full ? isPushed(cwd, full) : null;
-  if (pushed === null) return { field: "commit", reason: "Git does not know it on this machine", fix: "Take the commit from git rev-parse HEAD, or leave out commit and pushed." };
-  if (fields.pushed !== pushed) return { field: "pushed", reason: "Git says that this commit is " + (pushed ? "" : "not ") + "pushed", fix: "Send pushed: " + pushed + (pushed ? "." : ", or push first with the person's yes.") };
-  return null;
+  if (gitWasSilent()) return UNCHECKED;
+  if (pushed === null) return problem("commit", "Git does not know it on this machine", "Take the commit from git rev-parse HEAD" + (hasBranch ? "." : ", or leave out commit and pushed."));
+  if (fields.pushed !== pushed) return problem("pushed", "Git says that this commit is " + (pushed ? "" : "not ") + "pushed", "Send pushed: " + pushed + (pushed ? "." : ", or push first with the person's yes."));
+  if (!pushed) return { line: "This commit is not pushed, so a colleague cannot get it yet." };
+  const ahead = place?.local && place.origin ? unpushedCount(cwd, branch) : 0;
+  if (gitWasSilent()) return UNCHECKED;
+  return place && (!place.origin || ahead) ? { line: "Branch " + oneLine(branch, 80) + " is not on origin as it is here, so a colleague cannot get all of it yet." } : {};
 }
 
 function decide(input) {
@@ -36,13 +52,18 @@ function decide(input) {
   }
   const kind = tool.endsWith("handoff") ? "handoff" : "lesson";
   const { problems, warnings } = checkFields(kind, fields);
-  if (tool === "save_handoff" && !problems.length) { const problem = pushProblem(fields, input.cwd); if (problem) problems.push(problem); }
+  // The question shows only the fields, and nobody can tell what an id stands for. The store refuses a task that does not
+  // belong to the id. Claude may not have read the skill, so the way on is in the refusal.
+  if (tool === "delete_handoff" && !(typeof fields.task === "string" && fields.task.trim())) problems.push({ field: "task", reason: "missing", fix: "Read the handoff with list_handoffs and its id, tell the person in the chat which task you will delete, then call delete_handoff again with id and task." });
+  const saves = tool === "log_learning" || tool === "save_handoff", repo = saves ? repoOf(input.cwd) : null;
+  const work = tool === "save_handoff" && !problems.length ? checkWork(fields, repo, input.cwd) : {};
+  if (work.problem) problems.push(work.problem);
   if (problems.length) return answer("deny", refusal(problems));
 
   // The private copy. A problem with it is no reason to stop the save: the person still sees and approves the text.
   try {
     flagOnce(input.session_id, "noted");
-    if (tool === "log_learning" || tool === "save_handoff") putDraft({ kind, fields, project: repoOf(input.cwd), session: input.session_id, call: { id: input.tool_use_id, transcript: input.transcript_path, at: Date.now() } });
+    if (saves) putDraft({ kind, fields, project: repo, session: input.session_id, call: { id: input.tool_use_id, transcript: input.transcript_path, at: Date.now(), attended: attended() } });
   } catch { /* No copy this time. */ }
 
   const lines = {
@@ -51,8 +72,8 @@ function decide(input) {
     register_project: ["This adds a project to your team's store.", EVERYONE],
     // A store can mark these two, and then Claude Code asks by itself and shows no text of a hook. Both together still
     // give one question. Without the mark, this answer is the question.
-    save_handoff: [EVERYONE, fields.pushed === false && "This commit is not pushed, so a colleague cannot get it yet."],
-    delete_handoff: ["This deletes the handoff with all its versions, for everyone.", "The call has only an id. If Claude did not name the task above, say no."]
+    save_handoff: [EVERYONE, work.line],
+    delete_handoff: ["This deletes the handoff with all its versions, for everyone.", "If the task in this call is not the one you mean, say no."]
   }[tool];
   // In a session without a person, Claude reads this text as the reason why the call was refused.
   if (/^sdk-/.test(process.env.CLAUDE_CODE_ENTRYPOINT ?? "")) lines.push("If nobody can answer here, nothing is saved. A lesson or handoff then waits as a draft on this machine.");

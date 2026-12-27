@@ -55,10 +55,12 @@ export const getDraft = (id) => ID.test(id) ? readJson(fileOf(id)) : null;
 export const removeDraft = (id) => { if (ID.test(id)) rmSync(fileOf(id), { force: true }); };
 export const titleOf = (kind, fields) => String((kind === "handoff" ? fields.task : fields.title) ?? "");
 
-// A second draft of the same lesson or task replaces the text of the first.
+// A second draft of the same lesson or task in the same project replaces the text of the first. A draft whose question is
+// open keeps its text, because that save can still fail. A draft without a project was written outside a repository.
 export function putDraft({ kind, fields, project, session, call }) {
   const key = slug(titleOf(kind, fields)), now = new Date().toISOString();
-  const old = waiting().find((x) => x.kind === kind && slug(titleOf(kind, x.fields)) === key && (kind === "lesson" || !x.project || !project || x.project === project));
+  const sameProject = (x) => !x.project || (project ? x.project === project : x.session === session);
+  const old = waiting().find((x) => x.kind === kind && !x.call && sameProject(x) && slug(titleOf(kind, x.fields)) === key);
   const draft = {
     id: old?.id ?? "d_" + randomBytes(4).toString("hex"), kind, state: "waiting", project: project ?? old?.project ?? null,
     created: old?.created ?? now, updated: now, session: session ?? old?.session ?? null, call: call ?? null, fields

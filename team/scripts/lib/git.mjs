@@ -1,9 +1,13 @@
 // What Git on this machine says. Nothing here uses the network, and nothing here throws: no answer is null.
 import { spawnSync } from "node:child_process";
 
+// Tells "Git says no" from "Git did not answer": true after a call that took too long or could not start.
+let silent = false;
+export const gitWasSilent = () => silent;
 function run(command, args, cwd, timeout) {
   const env = { ...process.env, GIT_OPTIONAL_LOCKS: "0", GIT_TERMINAL_PROMPT: "0" };
   const result = spawnSync(command, args, { cwd, timeout, env, encoding: "utf8", windowsHide: true, maxBuffer: 16 << 20, stdio: ["ignore", "pipe", "ignore"] });
+  if (result.error && (command === "git" || result.error.code === "ETIMEDOUT")) silent = true;
   return result.error || result.status !== 0 ? null : result.stdout;
 }
 const git = (cwd, args) => run("git", ["-c", "core.fsmonitor=false", ...args], cwd, 4000);
@@ -40,6 +44,11 @@ export const rootOf = (cwd) => line(git(cwd, ["rev-parse", "--show-toplevel"]));
 export const branchOf = (cwd) => line(git(cwd, ["symbolic-ref", "--quiet", "--short", "HEAD"]));
 export const fullCommit = (cwd, commit) => line(git(cwd, ["rev-parse", "--verify", "--quiet", commit + "^{commit}"]));
 
+// Where a branch with exactly this name is: here, and on origin as of the last fetch or push.
+export function whereIs(cwd, branch) {
+  const has = (ref) => git(cwd, ["show-ref", "--verify", "--quiet", ref + branch]) !== null;
+  return { local: has("refs/heads/"), origin: has("refs/remotes/origin/") };
+}
 // Whether origin has this commit, as of the last fetch or push here.
 export function isPushed(cwd, commit) {
   const out = git(cwd, ["for-each-ref", "--count=1", "--format=%(refname)", "--contains", commit, "refs/remotes/origin"]);
