@@ -73,6 +73,30 @@ jobs:
           git diff --check 4b825dc642cb6eb9a060e54bf8d69288fbee4904 HEAD
           test -z "$(git status --porcelain --untracked-files=all)"
 
+  # The team plugin is for Windows too. The rest of devtwin is not, so only the plugin's tests run here.
+  team-windows:
+    name: Team plugin on Windows
+    needs: scope
+    if: needs.scope.outputs.full == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out reviewed event revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '26.4.0'
+          package-manager-cache: false
+      - name: Run the team plugin's tests
+        # The usual temporary folder has a short name (RUNNER~1), and Git answers with the long one.
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
+        run: node --test test/team-text.test.mjs test/team-hooks.test.mjs
+
   pilot:
     name: ${{ matrix.lane }} / Node ${{ matrix.node }}
     needs: scope

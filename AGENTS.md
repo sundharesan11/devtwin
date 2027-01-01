@@ -23,6 +23,7 @@ A change to what users can run or see ships with its docs in the same commit. Us
 | Live mode, setup, hooks, jobs or the kit | `docs/LIVE.md`, `docs/UPGRADING.md` when upgrade or rollback changes, and `site/src/content/docs/docs/guides/live-mode.md` |
 | Install, package contents or the release | `README.md`, `docs/GETTING-STARTED.md`, `docs/RELEASING.md`, `site/src/content/docs/docs/getting-started/installation.md` and the landing page install snippet (`site/src/site.ts`) |
 | A bundled skill's behavior | `skills/<name>/SKILL.md`, and the matching template under `templates/skills/` when one exists |
+| The team plugin (`team/`) | `team/README.md` and the `version` in `team/.claude-plugin/plugin.json`. The plugin imports nothing from `src/` |
 | Security or trust boundaries | `docs/SECURITY-MODEL.md` and `site/src/content/docs/docs/security/` |
 | Anything a user of the package would notice | A line under the next version in `CHANGELOG.md` |
 
@@ -38,7 +39,7 @@ A change to what users can run or see ships with its docs in the same commit. Us
 
 ## Writing
 
-Docs in `README.md`, `docs/` and `skills/` follow the STE-based rules in `scripts/check-writing.mjs`: short sentences, one instruction per sentence, no vague words. The landing page uses a product-launch tone with no status labels or caveats.
+Docs in `README.md`, `docs/`, `skills/` and `team/` follow the STE-based rules in `scripts/check-writing.mjs`: short sentences, one instruction per sentence, no vague words. The landing page uses a product-launch tone with no status labels or caveats.
 
 ## Never
 

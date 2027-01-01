@@ -13,6 +13,7 @@ const files = [
   ...(existsSync(join(root, "README.md")) ? ["README.md"] : []),
   ...walk("docs").filter((f) => f.endsWith(".md") && !/^docs\/(?:plans|research)\//.test(f)),
   ...walk("skills").filter((f) => /(?:^|\/)SKILL\.md$/.test(f)),
+  ...walk("team").filter((f) => f.endsWith(".md")),
 ].sort();
 for (const file of files) for (const f of checkMarkdown(readFileSync(join(root, file), "utf8"))) findings.push({ file, ...f });
 // The allowlist is reviewed: every entry names the file, rule and exact excerpt, and gives a non-empty reason.

@@ -196,6 +196,10 @@ devtwin cannot see or control what happens after an agent reads a brief:
 
 `handoff export` builds a packet only from records you select. It excludes your preferences, personal profile, policies, binding paths and remotes, and structured account identities. Unsafe text holds the export rather than being silently redacted. The packet is marked `publication: not-approved`: a human must still review it for confidentiality and rights before sharing.
 
+## Team plugin
+
+The [team plugin](https://github.com/sundharesan11/devtwin/blob/main/team/README.md) is a separate Claude Code plugin with its own limits. A hook checks each save to your team's store, and Claude Code asks you once with the full text. If another program hosts Claude Code, it can answer yes for you. The store can mark its tools to prevent this, but a program can ignore the mark. If the hook fails, the save is refused. The checks are patterns: they do not know names, so read the text before you say yes. Drafts stay in the plugin's data folder for at most 30 days.
+
 ## Reporting a vulnerability
 
 Report privately, never in a public issue. Use GitHub's **Security → Advisories → Report a vulnerability** on the [repository](https://github.com/sundharesan11/devtwin) if it is enabled, or ask the maintainer for a private channel without including details. Include the commit, environment, the boundary you expected and a minimal synthetic reproduction. Don't include credentials, client data or raw session logs.

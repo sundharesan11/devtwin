@@ -18,6 +18,9 @@ The first job, **Change scope**, lists the files that a pull request changes.
 | macOS minimum evaluation | `macos-15` | `22.13.0` | Evaluate the declared version floor |
 | Linux evaluation (unsupported) | `ubuntu-24.04` | `26.4.0` | Gather Linux compatibility evidence |
 | Linux minimum evaluation (unsupported) | `ubuntu-24.04` | `22.13.0` | Evaluate both Linux and the declared floor |
+| Team plugin on Windows | `windows-latest` | `26.4.0` | Run only the two test files of the [team plugin](../team/README.md) |
+
+The Windows job is not part of the matrix. It runs when the full matrix runs. It starts no Claude Code session and does not run `claude plugin validate`. The rest of devtwin does not support Windows.
 
 Each matrix job has a distinct name and a 45-minute timeout. The full suite takes more than 20 minutes on hosted macOS runners. Failures remain visible; the workflow does not turn them into success with `continue-on-error`. A failing evaluation is not a reason to weaken the pilot guards. Do not make the Linux evaluation a required support gate until support is deliberately adopted.
 
