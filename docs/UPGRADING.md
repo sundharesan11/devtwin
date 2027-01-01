@@ -121,6 +121,14 @@ Do every step of the upgrade. Three points are new in this release:
 - Do step 13. The batch rewrites each Codex hook entry with the new kit folder. Codex runs a changed entry only after you trust it in `/hooks`.
 - This release adds Antigravity CLI and OpenCode. The upgrade does not add them to your live config. After `live add-agent` for one of them, the 0.1.0-alpha.2 kit refuses the live config, so you cannot roll back to it. Read [Roll back after you add an agent](#roll-back-after-you-add-an-agent) before you add one.
 
+### From 0.1.0-alpha.3 to 0.1.0-alpha.4
+
+The code, skills, schemas and templates in the npm package are the same in both releases. Only the version and the README differ. You can stay on 0.1.0-alpha.3, and you can roll back to it at any time.
+
+If you upgrade, do every step. The new kit has a new folder name, so the hooks, jobs, skills and the instruction block must name it. In Codex, do step 13.
+
+The team plugin is not part of this upgrade. Claude Code installs and updates it from a marketplace. See [devtwin for teams](../team/README.md).
+
 ## Add an agent after an upgrade
 
 A release can add support for an agent, such as Antigravity CLI or OpenCode. The upgrade does not add that agent to your live config. `setup status` shows its skills and hooks steps as skipped, with the reason "agent not in the live config". Read [Roll back after you add an agent](#roll-back-after-you-add-an-agent) first. Then add the agent after step 11 of the upgrade:

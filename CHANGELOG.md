@@ -4,6 +4,10 @@ This file lists the notable changes in each devtwin release. The format follows 
 
 ## [Unreleased]
 
+## [0.1.0-alpha.4]
+
+The first release with devtwin for teams, a separate Claude Code plugin in the repository. The command line tool works as in 0.1.0-alpha.3: in the npm package, only the version and the README changed. Upgrade with `npm i -g devtwin@alpha`, then follow [Upgrading](docs/UPGRADING.md).
+
 ### Added
 
 - **devtwin for teams, a Claude Code plugin in `team/`.** It writes lessons and handoffs for a team's knowledge store, shows each text in one question before it is saved, and helps you take over a colleague's work. It works with any MCP server that has the named tools. A text that nobody approved waits as a draft on your machine for 30 days. The plugin has its own version, needs no setup of the command line tool and is not in the npm package. See [its README](team/README.md).
@@ -123,7 +127,8 @@ The first npm release. Install it with `npm i -g devtwin`. A Git clone stays a s
 - `package.json` has a description, keywords and the documentation site as its homepage.
 - `package.json` no longer has `"private": true`. A `prepublishOnly` guard refuses a publish outside GitHub Actions unless `DEVTWIN_ALLOW_LOCAL_PUBLISH=1` is set.
 
-[Unreleased]: https://github.com/sundharesan11/devtwin/compare/v0.1.0-alpha.3...HEAD
+[Unreleased]: https://github.com/sundharesan11/devtwin/compare/v0.1.0-alpha.4...HEAD
+[0.1.0-alpha.4]: https://github.com/sundharesan11/devtwin/releases/tag/v0.1.0-alpha.4
 [0.1.0-alpha.3]: https://github.com/sundharesan11/devtwin/releases/tag/v0.1.0-alpha.3
 [0.1.0-alpha.2]: https://github.com/sundharesan11/devtwin/releases/tag/v0.1.0-alpha.2
 [0.1.0-alpha.1]: https://github.com/sundharesan11/devtwin/releases/tag/v0.1.0-alpha.1
