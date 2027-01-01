@@ -127,7 +127,7 @@ test("approval refuses a lesson with a contact or a home path once and then asks
 test("approval refuses to replace a lesson without its title once and never blocks an older store", () => {
   const s = session();
   assert.match(s.ask("supersede_learning", { id: "l-1", title: "Old title" }).reason, /\nIf the title in this call is not the lesson you mean, say no\./);
-  for (const fields of [{ id: "l-1" }, { id: "l-1", titel: "Old title" }, { id: "l-1", title: " " }]) {
+  for (const fields of [{ id: "l-1" }, { id: "l-1", titel: "Old title" }, { id: "l-4", title: " " }]) {
     const first = s.ask("supersede_learning", fields);
     assert.equal(first.decision, "deny", JSON.stringify(fields));
     assert.match(first.reason, /nothing was sent\. title \(missing\): .*only an id.*Send the exact title.*no such field.*tell the person/);
@@ -139,6 +139,9 @@ test("approval refuses to replace a lesson without its title once and never bloc
   const both = { id: "l-2", reason: "Ask sam" + AT + "example.com" };
   assert.match(s.ask("supersede_learning", both).reason, /an email address in reason.*title \(missing\)/);
   assert.equal(s.ask("supersede_learning", both).decision, "ask");
+  // Claude adds the title and keeps the address: it was told already. A finding in the title itself is new.
+  const other = { ...both, id: "l-3" };
+  assert.deepEqual([other, { ...other, title: "Old title" }, { ...other, title: "Mail kim" + AT + "example.com" }].map((x) => s.ask("supersede_learning", x).decision), ["deny", "ask", "deny"]);
 });
 test("approval asks for a lesson with a finding when it cannot remember the first call", () => {
   const data = join(base, "no folder"), s = session({ data });
@@ -448,6 +451,11 @@ test("a Git that gives no answer does not use up the offer", () => {
   const c = session({ root: a.root, data: a.data });
   assert.match(slow(c, "3").prompt().says ?? "", /1 draft/);
   assert.equal(c.prompt().says, null);
+  // A Git that is always slow holds up two prompts, not every prompt.
+  const d = worked();
+  d.stop();
+  const e = session({ root: d.root, data: d.data });
+  assert.deepEqual([slow(e, "3").prompt().says, slow(e, "3").prompt().says, e.prompt().says], [null, null, null]);
 });
 test("draft goes with its session to another project", () => {
   const a = session(), b = session({ root: project("https://github.com/acme/other.git"), data: a.data, id: a.id });

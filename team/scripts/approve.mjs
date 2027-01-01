@@ -49,8 +49,10 @@ function checkWork(fields, repo, cwd) {
 // On a tool with the store's mark, Claude Code asks by itself and the person sees no line of this hook. So Claude hears
 // about a finding first, once for the same text in a session. Only a hash of the text is kept. If that is not possible,
 // the question comes at once.
-function firstTime(session, tool, fields) {
-  const text = JSON.stringify([tool, Object.entries(fields).sort()]);
+function firstTime(session, tool, fields, warnings) {
+  // Adding the missing title is not a new text. The findings are part of the key, so that one in the title is still told.
+  const rows = Object.entries(fields).filter(([name]) => tool !== "supersede_learning" || name !== "title").sort();
+  const text = JSON.stringify([tool, rows, warnings]);
   try { return flagOnce(session, "told-" + createHash("sha256").update(text).digest("hex").slice(0, 16)); } catch { return false; }
 }
 
@@ -75,7 +77,7 @@ function decide(input) {
   // An older store has no field for the title, and a hook does not see the fields that a tool has. So never more than once.
   const untitled = tool === "supersede_learning" && !(typeof fields.title === "string" && fields.title.trim());
   if (untitled) once.push("title (missing): the question would show only an id. Send the exact title of the old lesson as title. If the tool has no such field, tell the person that title in one line, and call again with the same fields.");
-  if (once.length && firstTime(input.session_id, tool, fields)) return answer("deny", "Refused once by devtwin, nothing was sent. " + once.join(" "));
+  if (once.length && firstTime(input.session_id, tool, fields, warnings)) return answer("deny", "Refused once by devtwin, nothing was sent. " + once.join(" "));
 
   // The private copy. A problem with it is no reason to stop the save: the person still sees and approves the text.
   try {

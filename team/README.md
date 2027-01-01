@@ -66,7 +66,7 @@ These checks are patterns, and patterns miss things. They do not know names of p
 
 Drafts are files in the plugin's data folder, `~/.claude/plugins/data/devtwin-<your-marketplace>/`. They never go into your repository. If Claude Code gives no usable folder, or the folder is inside your repository, the plugin writes no draft and says so.
 
-After a save or a no, the draft keeps its dates but not its text. Claude Code runs no hook at the moment of a no. So the text stays in the file until your next prompt or the end of the session. Every draft goes after 30 days.
+After a save or a no, the draft keeps its dates but not its text. Claude Code runs no hook at the moment of a no. So the text stays in the file until your next prompt or the end of the session. If the session was killed, it stays until a later session cleans up. Every draft goes after 30 days.
 
 ## When something fails
 

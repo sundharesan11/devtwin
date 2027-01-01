@@ -198,7 +198,7 @@ devtwin cannot see or control what happens after an agent reads a brief:
 
 ## Team plugin
 
-The [team plugin](https://github.com/sundharesan11/devtwin/blob/main/team/README.md) is a separate Claude Code plugin with its own limits. A hook checks each save to your team's store, and Claude Code asks you once with the full text. If the hook fails, the save is refused. The checks are patterns: they do not know names, so read the text before you say yes. Drafts stay in the plugin's data folder for at most 30 days.
+The [team plugin](https://github.com/sundharesan11/devtwin/blob/main/team/README.md) is a separate Claude Code plugin with its own limits. A hook checks each save to your team's store, and Claude Code asks you once with the full text. If another program hosts Claude Code, it can answer yes for you, unless the store marks its tools. If the hook fails, the save is refused. The checks are patterns: they do not know names, so read the text before you say yes. Drafts stay in the plugin's data folder for at most 30 days.
 
 ## Reporting a vulnerability
 
