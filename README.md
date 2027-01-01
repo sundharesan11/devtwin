@@ -89,7 +89,7 @@ node bin/devtwin.mjs help
 
 ## Status
 
-devtwin is an alpha. The latest release is `0.1.0-alpha.3` on npm.
+devtwin is an alpha. The latest release is `0.1.0-alpha.4` on npm.
 
 - devtwin supports five agents: Claude Code, Codex, Gemini CLI, Antigravity CLI and OpenCode. Each has the support level `full`: the skills, the instruction block and the owner-action block work. `agents status` shows the level and the capabilities of each agent.
 - Claude Code and Codex can get a lesson before a tool runs. Gemini CLI, Antigravity CLI and OpenCode get it after the tool runs.

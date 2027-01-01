@@ -1,6 +1,6 @@
 # Readiness and remaining work
 
-Status snapshot: 2026-10-27. This is a reviewed local pilot with an implemented and activated live mode, not a daily-use release. The release status was last updated for `0.1.0-alpha.3`: devtwin is an alpha on npm under the `alpha` dist-tag. This file tracks product capabilities, not private projects, accounts or tasks.
+Status snapshot: 2026-10-27. This is a reviewed local pilot with an implemented and activated live mode, not a daily-use release. The release status was last updated for `0.1.0-alpha.4`: devtwin is an alpha on npm under the `alpha` dist-tag. This file tracks product capabilities, not private projects, accounts or tasks.
 
 Last recorded CI evidence: [Pilot CI](CI.md) run 38154524118 on `main` at commit `8f1133a`, 2026-10-11. All four lanes (macOS 15 and Ubuntu 24.04, each with Node 26.4.0 and 22.13.0) passed. That run is evidence for `8f1133a` only. A CI run for `b95ff72` is pending. Linux and the Node 22.13.0 floor remain evaluation lanes; support for them is not claimed.
 
