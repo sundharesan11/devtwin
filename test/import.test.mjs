@@ -276,6 +276,19 @@ test("the import-daily job runs once a day with the owner's consent and makes no
   assert.deepEqual([next.written, next.unchanged], [0, 1]);
 });
 
+// MEMORY.md is an index that every import leaves out, so a normal run has a count of skipped files above zero.
+test("an import run that leaves out a file is recorded as a good run", async (t) => {
+  const m = await machine(t, { solutions: {} });
+  await m.folder(m.repo, { files: { "MEMORY.md": "# Index\n", "ask-before-pushing.md": PUSHING } });
+  const plan = await m.ok(["schedule", "plan", "--job", "import-daily"]);
+  await m.ok(["schedule", "apply", "--job", "import-daily", "--plan-fingerprint", plan.fingerprint]);
+  const ran = await m.ok(["schedule", "run", "--job", "import-daily"]);
+  assert.deepEqual([ran.written, ran.skipped, ran.ranAt, ran.attemptedAt], [1, 1, now().toISOString(), undefined]);
+  const row = (await m.ok(["schedule", "status"])).jobs.find((j) => j.job === "import-daily");
+  assert.deepEqual([row.result, row.lastRunAt, row.lastAttemptAt], ["ok", now().toISOString(), now().toISOString()]);
+  assert.equal((await m.ok(["schedule", "run", "--job", "import-daily"])).skipped, "ran-recently");
+});
+
 test("import job writes are not held by the agent session caps, and a run writes at most 100 items", async (t) => {
   const m = await machine(t, { solutions: {} });
   const files = {};

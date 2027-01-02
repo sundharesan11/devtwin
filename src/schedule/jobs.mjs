@@ -287,7 +287,8 @@ export async function runJob(roots, job, { now = () => new Date(), ctx = {}, dep
     await writeReceipt(roots, job, { lastRunAt: previous, lastAttemptAt: at, result: "running" });
     try {
       const result = await WORK[job](roots, ctx, { ...deps, cache: new Map(), now }, now);
-      if (result?.skipped) {
+      // A reason in text means that the work did not run. import-daily returns a number: the files that its run left out.
+      if (typeof result?.skipped === "string") {
         await writeReceipt(roots, job, { lastRunAt: previous, lastAttemptAt: at, result: "skipped", code: result.code });
         return { job, attemptedAt: at, ...result };
       }
