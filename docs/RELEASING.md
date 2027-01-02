@@ -133,7 +133,7 @@ The owner does each step and approves each change on npm or GitHub.
 1. Open the release pull request. It sets the version in `package.json` and on the public pages. It moves the Unreleased entries in `CHANGELOG.md` under that version. It also adds the step to [Upgrading](UPGRADING.md).
 2. Run `npm run check:release -- --release` on its branch. Correct each page that it names.
 3. Merge the pull request into `main`. The website then publishes the new text on its "What's new" page.
-4. Push the tag `v<version>` from the merged commit.
+4. Push the tag `v<version>` from the merged commit directly after the merge. Until then, links from that page to files of the release do not work.
 5. Approve the `npm-release` environment run when the gate job passes.
 6. Open the draft GitHub release. Read the changes. Check the version, the source commit and the kit digest. Publish the release.
 7. Run `npm view devtwin dist-tags`. Check that `alpha` names the new version.

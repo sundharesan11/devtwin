@@ -66,8 +66,9 @@ jobs:
         run: npm run check:package
       - name: Check STE-based writing rules
         run: npm run check:writing
-      - name: Run docs and package tests
-        run: node --test test/docs.test.mjs test/package.test.mjs
+      - name: Run docs, package and release text tests
+        # The website and the GitHub releases print CHANGELOG.md, and the public pages name the current version.
+        run: node --test test/docs.test.mjs test/package.test.mjs test/release-workflow.test.mjs
       - name: Check whitespace and preserve checkout
         run: |
           git diff --check 4b825dc642cb6eb9a060e54bf8d69288fbee4904 HEAD

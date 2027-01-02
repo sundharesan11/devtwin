@@ -6,7 +6,7 @@
 
 The first job, **Change scope**, lists the files that a pull request changes.
 
-- If every changed file is under `site/` or `docs/`, or is a Markdown file at the top level, the **Docs and website check** runs instead of the matrix. It runs the package audit, the writing check, `test/docs.test.mjs` and `test/package.test.mjs`, and it checks whitespace.
+- If every changed file is under `site/` or `docs/`, or is a Markdown file at the top level, the **Docs and website check** runs instead of the matrix. It runs the package audit, the writing check, `test/docs.test.mjs`, `test/package.test.mjs` and `test/release-workflow.test.mjs`. It also checks whitespace.
 - Any other change runs the full matrix below. A push to `main` and a manual dispatch always run the full matrix.
 - The skipped job shows as skipped, not as failed.
 

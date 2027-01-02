@@ -129,6 +129,19 @@ test("release check passes for this repository and finds each page that names an
     change(file, (text) => text + "\nUse 0.0.1-alpha.1.\n");
     assert.deepEqual(releaseProblems(dir), [`${file} still names 0.0.1-alpha.1`]);
   }
+  // So is one inside the name of a folder.
+  fresh();
+  change("README.md", (text) => text + "\nSee `kits/0.0.1-alpha.1-0c19925de436`.\n");
+  assert.deepEqual(releaseProblems(dir), ["README.md still names 0.0.1-alpha.1"]);
+  // A release without a prerelease part works the same, and versions of other tools are left alone.
+  fresh();
+  for (const file of files) change(file, (text) => text.replaceAll(version, "3.1.0"));
+  change("README.md", (text) => text + "\nIt ran with OpenCode 2.3.0.\n");
+  assert.deepEqual(releaseProblems(dir), []);
+  change("package.json", (text) => text.replace('"version": "3.1.0"', '"version": "3.1.1"'));
+  change("docs/UPGRADING.md", (text) => text + "\n### From 3.1.0 to 3.1.1\n");
+  change("CHANGELOG.md", (text) => text.replace("## [3.1.0]", "## [3.1.1]\n\n- Next.\n\n## [3.1.0]").replace("compare/v3.1.0...", "compare/v3.1.1...") + `[3.1.1]: ${REPO_URL}/releases/tag/v3.1.1\n`);
+  assert.deepEqual(releaseProblems(dir), CURRENT_ONLY.flatMap((file) => [`${file} does not name 3.1.1`, `${file} still names 3.1.0`]));
   // Text under Unreleased is normal between releases and stops only a release.
   fresh();
   writeFileSync(join(dir, "CHANGELOG.md"), readFileSync(join(dir, "CHANGELOG.md"), "utf8").replace(/^## \[Unreleased\]\n[\s\S]*?(?=^## \[)/m, "## [Unreleased]\n\n"));
