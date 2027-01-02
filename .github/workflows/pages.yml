@@ -6,6 +6,8 @@ on:
     branches: [main]
     paths:
       - "site/**"
+      - "CHANGELOG.md"
+      - "scripts/release-notes.mjs"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 

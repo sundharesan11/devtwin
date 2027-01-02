@@ -32,6 +32,7 @@ jobs:
       version: ${{ steps.digest.outputs.version }}
       digest: ${{ steps.digest.outputs.digest }}
       kit-id: ${{ steps.digest.outputs.kit-id }}
+      changes: ${{ steps.changes.outputs.changes }}
     steps:
       - name: Check out the tagged revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -57,6 +58,17 @@ jobs:
             echo "::error::Tag $TAG does not equal v$VERSION from package.json"
             exit 1
           fi
+      - name: Check that the public pages and the changelog name this version
+        run: npm run check:release -- --release
+      - name: Read the changes of this release
+        # The release job checks out nothing, so it gets the text from here.
+        id: changes
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          node scripts/release-notes.mjs "${TAG#v}" > "$RUNNER_TEMP/changes.md"
+          END="changes-$(node -p 'crypto.randomUUID()')"
+          { echo "changes<<$END"; cat "$RUNNER_TEMP/changes.md"; echo "$END"; } >> "$GITHUB_OUTPUT"
       - name: Audit release files and dry-run package
         run: npm run check:package
       - name: Check STE-based writing rules
@@ -164,6 +176,7 @@ jobs:
           KIT_ID: ${{ needs.gate.outputs.kit-id }}
           SOURCE_COMMIT: ${{ github.sha }}
           DIST_TAG: ${{ needs.publish.outputs.dist-tag }}
+          CHANGES: ${{ needs.gate.outputs.changes }}
         run: |
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "::notice::A release for $TAG exists; nothing to do"
@@ -171,6 +184,10 @@ jobs:
           fi
           NOTES="$RUNNER_TEMP/release-notes.md"
           {
+            printf '%s\n' "$CHANGES"
+            echo
+            echo "### Package"
+            echo
             echo "devtwin $VERSION, published to npm under the \`$DIST_TAG\` dist-tag with provenance."
             echo
             echo "- Version: \`$VERSION\`"
@@ -179,7 +196,6 @@ jobs:
             echo "- Kit ID: \`$KIT_ID\`"
             echo
             echo "Compare the kit digest with the one that \`devtwin kit install\` prints and the \`live set-kit\` dialog shows."
-            echo "See CHANGELOG.md for the changes."
           } > "$NOTES"
           PRERELEASE=()
           if [ "$DIST_TAG" = alpha ]; then PRERELEASE=(--prerelease); fi

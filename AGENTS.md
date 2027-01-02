@@ -23,9 +23,12 @@ A change to what users can run or see ships with its docs in the same commit. Us
 | Live mode, setup, hooks, jobs or the kit | `docs/LIVE.md`, `docs/UPGRADING.md` when upgrade or rollback changes, and `site/src/content/docs/docs/guides/live-mode.md` |
 | Install, package contents or the release | `README.md`, `docs/GETTING-STARTED.md`, `docs/RELEASING.md`, `site/src/content/docs/docs/getting-started/installation.md` and the landing page install snippet (`site/src/site.ts`) |
 | A bundled skill's behavior | `skills/<name>/SKILL.md`, and the matching template under `templates/skills/` when one exists |
-| The team plugin (`team/`) | `team/README.md` and the `version` in `team/.claude-plugin/plugin.json`. The plugin imports nothing from `src/` |
+| The team plugin (`team/`) | `team/README.md`, the `version` in `team/.claude-plugin/plugin.json`, `site/src/content/docs/docs/guides/team-plugin.md` and, when a command changes, `site/src/components/landing/Team.astro`. The plugin imports nothing from `src/` |
+| A new feature that a user would look for | A guide or a section on the website (`site/src/content/docs/docs/guides/`), its sidebar entry in `site/astro.config.mjs`, and a line in `README.md`. Ask the owner if the landing page must show it |
 | Security or trust boundaries | `docs/SECURITY-MODEL.md` and `site/src/content/docs/docs/security/` |
-| Anything a user of the package would notice | A line under the next version in `CHANGELOG.md` |
+| Anything a user of the package would notice | A line under Unreleased in `CHANGELOG.md` |
+
+`CHANGELOG.md` is the one source of release notes. The "What's new" page of the website and the draft GitHub release both print its text, so write each line for a user. Do not write release notes in another place.
 
 `test/docs.test.mjs` checks that every CLI route appears in the site CLI reference and that docs and skills name only routes that exist. It cannot check prose, so read the guide you touched.
 
@@ -33,6 +36,7 @@ A change to what users can run or see ships with its docs in the same commit. Us
 
 - `npm test` runs the full suite (more than 10 minutes). Run it with `set -o pipefail`. For a quick loop, run the touched files with `node --test`, normally and under `env -i HOME="$HOME" PATH="$PATH"`.
 - `npm run check:package` and `npm run check:writing`.
+- `npm run check:release` after a change to the version, `CHANGELOG.md`, `README.md` or the website's install and CLI pages. It finds pages that still name an old version. In a release pull request, add `-- --release`.
 - A new test that must stay goes in `test/required-tests.json`. A new tracked file goes in `scripts/package-allowlist.json`, next to its siblings.
 - Tests never use `skip`, `todo`, `only` or an empty callback.
 - Edit a workflow, then run `actionlint`.

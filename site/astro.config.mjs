@@ -81,6 +81,7 @@ export default defineConfig({
 						'docs/guides/capture-decisions',
 						'docs/guides/coding-agents',
 						'docs/guides/lessons-and-hooks',
+						'docs/guides/team-plugin',
 						'docs/guides/organization-hub',
 						'docs/guides/knowledge-server',
 						'docs/guides/setup-wizard',
@@ -108,7 +109,7 @@ export default defineConfig({
 				},
 				{
 					label: 'Project',
-					items: ['docs/project/faq', 'docs/project/roadmap', 'docs/project/contributing'],
+					items: ['docs/project/whats-new', 'docs/project/faq', 'docs/project/roadmap', 'docs/project/contributing'],
 				},
 				{
 					label: 'Ask DeepWiki',

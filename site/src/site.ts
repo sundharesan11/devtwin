@@ -22,12 +22,14 @@ const DOC_PATHS = {
 	preferences: '/docs/guides/preferences-and-templates/',
 	routines: '/docs/guides/preferences-and-templates/#make-a-routine-of-your-own',
 	lessons: '/docs/guides/lessons-and-hooks/',
+	teamPlugin: '/docs/guides/team-plugin/',
 	orgHub: '/docs/guides/organization-hub/',
 	identityRouting: '/docs/guides/identity-routing/',
 	cli: '/docs/reference/cli/',
 	securityModel: '/docs/security/security-model/',
 	contributing: '/docs/project/contributing/',
 	roadmap: '/docs/project/roadmap/',
+	whatsNew: '/docs/project/whats-new/',
 } as const;
 
 export const DOCS = Object.fromEntries(
