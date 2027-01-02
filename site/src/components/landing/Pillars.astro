@@ -1,5 +1,6 @@
 ---
 import { DOCS } from '../../site';
+import Team from './Team.astro';
 import Routines from './Routines.astro';
 
 // Kept as strings so the line breaks inside these white-space:pre trees
@@ -175,10 +176,12 @@ const lines = (tree: string) =>
       </div>
     </article>
 
-    <!-- Pillar 5 -->
-    <article class="pillar" id="accounts" aria-labelledby="p4">
+    <Team />
+
+    <!-- Pillar 6 -->
+    <article class="pillar flip" id="accounts" aria-labelledby="p4">
       <div class="p-copy reveal">
-        <div class="p-num"><span>05</span> Accounts</div>
+        <div class="p-num"><span>06</span> Accounts</div>
         <h3 id="p4">Never push as the wrong account again.</h3>
         <p>Each org you work for gets its own scope, with its own accounts and environments, from GitHub and Slack to your issue tracker and cloud. The project decides which account and which environment every agent uses.</p>
         <ul class="ticks">
@@ -225,10 +228,10 @@ const lines = (tree: string) =>
       </div>
     </article>
 
-    <!-- Pillar 6 -->
-    <article class="pillar flip" id="harness" aria-labelledby="p5">
+    <!-- Pillar 7 -->
+    <article class="pillar" id="harness" aria-labelledby="p5">
       <div class="p-copy reveal">
-        <div class="p-num"><span>06</span> Your harness</div>
+        <div class="p-num"><span>07</span> Your harness</div>
         <h3 id="p5">Make your agents work your way.</h3>
         <p>Write down your taste once in a small private profile, and turn the skill templates into skills that follow it.</p>
         <ul class="ticks">
@@ -276,10 +279,10 @@ const lines = (tree: string) =>
       </div>
     </article>
 
-    <!-- Pillar 7 -->
-    <article class="pillar" id="disk" aria-labelledby="p6">
+    <!-- Pillar 8 -->
+    <article class="pillar flip" id="disk" aria-labelledby="p6">
       <div class="p-copy reveal">
-        <div class="p-num"><span>07</span> Local-first</div>
+        <div class="p-num"><span>08</span> Local-first</div>
         <h3 id="p6">Keep all of it on your own machine.</h3>
         <p>Records and profiles stay on your machine in private folders. Nothing leaves without your consent.</p>
         <ul class="ticks">

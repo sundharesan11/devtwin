@@ -345,6 +345,9 @@ section{position:relative}
 .dot.c{background:var(--cool)}
 .dot.q{background:none;border:1px solid var(--faint)}
 @media (max-width:520px){.brow{grid-template-columns:14px minmax(0,1fr)}.brow .src{grid-column:2}}
+.team-ask{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--text)}
+.team-yes{display:flex;gap:6px}
+.team-next{margin-top:20px}
 
 /* record review */
 .review{display:grid;grid-template-columns:200px minmax(0,1fr)}

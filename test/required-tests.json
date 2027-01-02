@@ -895,6 +895,8 @@
   "release gate checks the tag, runs every gate on macOS for both Node versions and outputs the kit digest",
   "release publish job pins npm exactly, never writes the default dist-tag and hands on its dist-tag",
   "release job drafts the GitHub release once, and skips with a notice when the release exists",
+  "release check passes for this repository and finds each page that names an old version",
+  "release notes give each release its own text with links that work outside the repository",
   "release workflow pins every action by full commit SHA and keeps credentials out of the checkout",
   "package metadata allows publishing from the release workflow only",
   "publish guard refuses outside GitHub Actions and allows the explicit override",

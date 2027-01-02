@@ -94,9 +94,9 @@ GitHub repository visibility is a separate setting. A local license change neith
 
 The workflow has three jobs:
 
-1. The gate job runs on macOS 15 with Node 22.13.0 and 26.4.0. It checks that the tag equals `v` plus the `package.json` version. Next, it runs the package audit, the writing check, the full suite and the pack smoke test. Last, it computes the kit digest of the packed tarball with `scripts/kit-digest.mjs`.
+1. The gate job runs on macOS 15 with Node 22.13.0 and 26.4.0. It checks that the tag equals `v` plus the `package.json` version. Then it checks that the public pages and `CHANGELOG.md` name this version and that nothing is left under Unreleased. Next, it runs the package audit, the writing check, the full suite and the pack smoke test. Last, it computes the kit digest of the packed tarball with `scripts/kit-digest.mjs`.
 2. The publish job waits for the owner's approval in the `npm-release` environment. It installs npm 11.21.1, packs the package and compares the kit digest with the gate's digest. It publishes that tarball with provenance under the `alpha` dist-tag, or `next` for a version without a prerelease part.
-3. The release job runs after the publish job. It creates a draft GitHub release with the version, the source commit and the kit digest. When a release for the tag exists, it does nothing.
+3. The release job runs after the publish job. It creates a draft GitHub release with the changes from `CHANGELOG.md`, the version, the source commit and the kit digest. When a release for the tag exists, it does nothing.
 
 Only the publish job has the `id-token: write` permission, which trusted publishing needs. Only the release job has `contents: write`. The publish job uses Node 26.4.0, because trusted publishing needs Node 22.14.0 or later and npm 11.5.1 or later. The workflow never writes the default dist-tag, `latest`.
 
@@ -130,12 +130,14 @@ A failed publish changes nothing on npm. Run the failed jobs again from the same
 
 The owner does each step and approves each change on npm or GitHub.
 
-1. Merge the release pull request into `main`. It sets the version in `package.json` and moves the Unreleased entries in `CHANGELOG.md` under that version.
-2. Push the tag `v<version>` from the merged commit.
-3. Approve the `npm-release` environment run when the gate job passes.
-4. Open the draft GitHub release. Check the version, the source commit and the kit digest. Publish the release.
-5. Run `npm view devtwin dist-tags`. Check that `alpha` names the new version.
-6. Move `latest` to the new version, as described below.
+1. Open the release pull request. It sets the version in `package.json` and on the public pages. It moves the Unreleased entries in `CHANGELOG.md` under that version. It also adds the step to [Upgrading](UPGRADING.md).
+2. Run `npm run check:release -- --release` on its branch. Correct each page that it names.
+3. Merge the pull request into `main`. The website then publishes the new text on its "What's new" page.
+4. Push the tag `v<version>` from the merged commit directly after the merge. Until then, links from that page to files of the release do not work.
+5. Approve the `npm-release` environment run when the gate job passes.
+6. Open the draft GitHub release. Read the changes. Check the version, the source commit and the kit digest. Publish the release.
+7. Run `npm view devtwin dist-tags`. Check that `alpha` names the new version.
+8. Move `latest` to the new version, as described below.
 
 ### Moving latest
 

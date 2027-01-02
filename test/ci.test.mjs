@@ -42,7 +42,7 @@ test("CI runs the full matrix unless a pull request changes only the website or 
   assert.match(text, /\n  docs:\n    name: .*\n    needs: scope\n    if: needs\.scope\.outputs\.full == 'false'\n/);
   assert.ok(text.includes('if [ "$GITHUB_EVENT_NAME" = pull_request ]'), "only a pull request can skip the full matrix");
   assert.ok(text.includes("grep -Ev '^(site/|docs/)|^[^/]+\\.md$'"), "only site, docs and top-level markdown count as docs-only");
-  for (const value of ["npm run check:package", "npm run check:writing", "node --test test/docs.test.mjs test/package.test.mjs"]) assert.ok(text.includes(value), value);
+  for (const value of ["npm run check:package", "npm run check:writing", "node --test test/docs.test.mjs test/package.test.mjs test/release-workflow.test.mjs"]) assert.ok(text.includes(value), value);
 });
 
 test("CI runs the team plugin's tests on Windows", async () => {

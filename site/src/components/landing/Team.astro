@@ -1,0 +1,52 @@
+---
+import { DOCS } from '../../site';
+
+// Pillar 5: the team plugin. Two sessions, one note: a handover and the takeover that follows it.
+---
+    <article class="pillar" id="team" aria-labelledby="p-team">
+      <div class="p-copy reveal">
+        <div class="p-num"><span>05</span> Team handovers</div>
+        <h3 id="p-team">Hand over your work without a call.</h3>
+        <p>Stop halfway, and a teammate goes on from the same point. The devtwin plugin for Claude Code writes the note, checks it against Git and puts it in your team's store. Their Claude reads it, looks at the branch and tells them the next step.</p>
+        <ul class="ticks">
+          <li><span><code>/devtwin:handover</code> saves what is done, what is next and what to leave alone.</span></li>
+          <li><span><code>/devtwin:takeover</code> picks it up, and shows who works on it now.</span></li>
+          <li><span><code>/devtwin:lesson</code> shares one lesson with everyone.</span></li>
+          <li><span>You see the text and say yes before your team does. Secrets are refused.</span></li>
+        </ul>
+        <a class="p-more" href={DOCS.teamPlugin}>Set it up for your team <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="frame reveal">
+        <div class="frame-in">
+          <div class="f-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="ttl">Claude Code · acme/billing</span><span class="right"><span class="pill acc">team</span></span></div>
+          <div class="f-body" aria-label="Priya hands a task over, and Sam takes it over the next morning">
+            <div class="agent-line">
+              <span class="cmd"><span class="p">›</span> /devtwin:handover</span>
+              <span class="pill">priya · Thu 18:05</span>
+            </div>
+            <div class="brief">
+              <div class="brief-h"><span><b>Retry for billing timeouts</b></span><span class="muted">version 1</span></div>
+              <div class="bsec">
+                <div class="brow"><span class="dot"></span><span>Backoff with jitter works, 14 tests pass</span><span class="src">done</span></div>
+                <div class="brow"><span class="dot"></span><span>Handle the 429 answer in retry.ts</span><span class="src">next</span></div>
+                <div class="brow"><span class="dot q"></span><span>The invoice template, finance is checking it</span><span class="src">leave alone</span></div>
+                <div class="brow"><span class="dot c"></span><span>fix/billing-timeouts at 3e1f9a2, pushed</span><span class="src">from Git</span></div>
+              </div>
+              <div class="bsec team-ask"><span>Save this for your team?</span><span class="team-yes"><span class="pill acc">Yes</span><span class="pill">No</span></span></div>
+            </div>
+            <div class="agent-line team-next">
+              <span class="cmd"><span class="p">›</span> /devtwin:takeover</span>
+              <span class="pill">sam · Fri 09:12</span>
+            </div>
+            <div class="brief">
+              <div class="brief-h"><span><b>Ready to go on</b></span><span class="muted">note and branch agree</span></div>
+              <div class="bsec">
+                <div class="brow"><span class="dot"></span><span>Priya finished the backoff. The 429 answer is next.</span><span class="src">note</span></div>
+                <div class="brow"><span class="dot c"></span><span>No commits since the handover</span><span class="src">branch</span></div>
+                <div class="brow"><span class="dot c"></span><span>Sam works on it now</span><span class="src">everyone sees</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>

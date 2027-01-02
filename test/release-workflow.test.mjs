@@ -2,10 +2,12 @@
 // install for one packed tarball, and the local publish guard. No YAML library: the checks read the workflow by lines.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
+import { CURRENT_ONLY, releaseProblems } from "../scripts/check-release.mjs";
+import { releases, REPO_URL } from "../scripts/release-notes.mjs";
 
 const root = join(import.meta.dirname, "..");
 const workflowPath = join(root, ".github/workflows/release.yml");
@@ -68,7 +70,7 @@ test("release gate checks the tag, runs every gate on macOS for both Node versio
   assert.match(gate, /timeout-minutes: 60\n/);
   assert.match(gate, /node: \['22\.13\.0', '26\.4\.0'\]/);
   assert.match(gate, /"\$TAG" != "v\$VERSION"/, "the tag must equal v + the package.json version");
-  const order = ["\"$TAG\" != \"v$VERSION\"", "run: npm run check:package", "run: npm run check:writing", "run: npm test", "run: node scripts/pack-smoke.mjs", "node scripts/kit-digest.mjs"];
+  const order = ["\"$TAG\" != \"v$VERSION\"", "run: npm run check:release -- --release", "node scripts/release-notes.mjs \"${TAG#v}\"", "run: npm run check:package", "run: npm run check:writing", "run: npm test", "run: node scripts/pack-smoke.mjs", "node scripts/kit-digest.mjs"];
   const at = order.map((s) => gate.indexOf(s));
   assert.ok(at.every((i) => i > 0), JSON.stringify(at));
   assert.deepEqual([...at].sort((a, b) => a - b), at, "gates run in the plan's order");
@@ -104,6 +106,72 @@ test("release job drafts the GitHub release once, and skips with a notice when t
   assert.match(release, /if gh release view "\$TAG" --repo "\$GITHUB_REPOSITORY" >\/dev\/null 2>&1; then\n\s+echo "::notice::/);
   assert.ok(release.indexOf("gh release view") < release.indexOf("gh release create"));
   assert.equal([...release.matchAll(/uses:/g)].length, 0, "the release job checks out nothing");
+  // The changes come from the gate as an environment variable, so the shell never reads their text as code.
+  assert.match(jobs(workflow()).gate, /\n {6}changes: \$\{\{ steps\.changes\.outputs\.changes \}\}\n/);
+  assert.match(release, /\n {10}CHANGES: \$\{\{ needs\.gate\.outputs\.changes \}\}\n/);
+  assert.ok(release.indexOf("printf '%s\\n' \"$CHANGES\"") > 0 && release.indexOf("printf '%s\\n' \"$CHANGES\"") < release.indexOf("### Package"), "the draft starts with the changes");
+});
+
+test("release check passes for this repository and finds each page that names an old version", (t) => {
+  assert.deepEqual(releaseProblems(root), []);
+  const dir = temp(t, "devtwin-check-release-"), files = ["package.json", "CHANGELOG.md", "docs/UPGRADING.md", ...CURRENT_ONLY], { version } = pkg();
+  const fresh = () => { for (const file of files) { mkdirSync(join(dir, file, ".."), { recursive: true }); writeFileSync(join(dir, file), readFileSync(join(root, file))); } };
+  const change = (file, edit) => { const before = readFileSync(join(dir, file), "utf8"), after = edit(before); assert.notEqual(after, before, file); writeFileSync(join(dir, file), after); };
+  // A version bump alone: every page and every part of the changelog is behind.
+  fresh();
+  change("package.json", (text) => text.replace(`"version": "${version}"`, '"version": "9.9.9-alpha.9"'));
+  const bumped = releaseProblems(dir);
+  for (const file of CURRENT_ONLY) assert.ok(bumped.includes(`${file} does not name 9.9.9-alpha.9`) && bumped.includes(`${file} still names ${version}`), file);
+  for (const part of ["the newest release in CHANGELOG.md is", "CHANGELOG.md has no link", "the Unreleased link", "docs/UPGRADING.md has no step"]) assert.ok(bumped.some((one) => one.startsWith(part)), part);
+  // One page that is behind is named, and nothing else.
+  for (const file of CURRENT_ONLY) {
+    fresh();
+    change(file, (text) => text + "\nUse 0.0.1-alpha.1.\n");
+    assert.deepEqual(releaseProblems(dir), [`${file} still names 0.0.1-alpha.1`]);
+  }
+  // So is one inside the name of a folder.
+  fresh();
+  change("README.md", (text) => text + "\nSee `kits/0.0.1-alpha.1-0c19925de436`.\n");
+  assert.deepEqual(releaseProblems(dir), ["README.md still names 0.0.1-alpha.1"]);
+  // A release without a prerelease part works the same, and versions of other tools are left alone.
+  fresh();
+  for (const file of files) change(file, (text) => text.replaceAll(version, "3.1.0"));
+  change("README.md", (text) => text + "\nIt ran with OpenCode 2.3.0.\n");
+  assert.deepEqual(releaseProblems(dir), []);
+  change("package.json", (text) => text.replace('"version": "3.1.0"', '"version": "3.1.1"'));
+  change("docs/UPGRADING.md", (text) => text + "\n### From 3.1.0 to 3.1.1\n");
+  change("CHANGELOG.md", (text) => text.replace("## [3.1.0]", "## [3.1.1]\n\n- Next.\n\n## [3.1.0]").replace("compare/v3.1.0...", "compare/v3.1.1...") + `[3.1.1]: ${REPO_URL}/releases/tag/v3.1.1\n`);
+  assert.deepEqual(releaseProblems(dir), CURRENT_ONLY.flatMap((file) => [`${file} does not name 3.1.1`, `${file} still names 3.1.0`]));
+  // Text under Unreleased is normal between releases and stops only a release.
+  fresh();
+  writeFileSync(join(dir, "CHANGELOG.md"), readFileSync(join(dir, "CHANGELOG.md"), "utf8").replace(/^## \[Unreleased\]\n[\s\S]*?(?=^## \[)/m, "## [Unreleased]\n\n"));
+  assert.deepEqual(releaseProblems(dir, { release: true }), []);
+  change("CHANGELOG.md", (text) => text.replace("## [Unreleased]\n", "## [Unreleased]\n\n### Fixed\n\n- One line.\n"));
+  assert.deepEqual(releaseProblems(dir), []);
+  assert.deepEqual(releaseProblems(dir, { release: true }), ["CHANGELOG.md still has text under Unreleased"]);
+  const cli = spawnSync(process.execPath, [join(root, "scripts/check-release.mjs"), "--release", "--root", dir], { env: { PATH: process.env.PATH }, encoding: "utf8" });
+  assert.deepEqual([cli.status, JSON.parse(cli.stdout)], [1, { ok: false, problems: ["CHANGELOG.md still has text under Unreleased"] }]);
+});
+
+test("release notes give each release its own text with links that work outside the repository", () => {
+  const text = [
+    "# Changelog", "", "## [Unreleased]", "", "- Not out yet.", "", "## [0.2.0-alpha.2] - 2026-01-02", "", "See [Upgrading](docs/UPGRADING.md), [the site](https://example.com/a), [below](#more) and [mail](mailto:a@example.com).", "",
+    "## [0.2.0-alpha.1]", "", "- First.", "", "[Unreleased]: https://example.com/compare", "[0.2.0-alpha.2]: https://example.com/2", "[0.2.0-alpha.1]: https://example.com/1", ""
+  ].join("\n");
+  assert.deepEqual(releases(text), [
+    { version: "0.2.0-alpha.2", body: `See [Upgrading](${REPO_URL}/blob/v0.2.0-alpha.2/docs/UPGRADING.md), [the site](https://example.com/a), [below](#more) and [mail](mailto:a@example.com).` },
+    { version: "0.2.0-alpha.1", body: "- First." }
+  ]);
+  const real = releases(readFileSync(join(root, "CHANGELOG.md"), "utf8"));
+  assert.equal(real[0].version, pkg().version);
+  for (const { version, body } of real) {
+    assert.ok(body, version);
+    assert.doesNotMatch(body, /\]\((?!https?:|#)/, version + " has a link that works only in the repository");
+  }
+  const run = (...args) => spawnSync(process.execPath, [join(root, "scripts/release-notes.mjs"), ...args], { env: { PATH: process.env.PATH }, encoding: "utf8" });
+  const one = run(pkg().version);
+  assert.deepEqual([one.status, one.stdout], [0, real[0].body + "\n"]);
+  for (const args of [[], ["9.9.9"], ["Unreleased"]]) assert.deepEqual([run(...args).status, run(...args).stdout], [1, ""]);
 });
 
 test("release workflow pins every action by full commit SHA and keeps credentials out of the checkout", () => {

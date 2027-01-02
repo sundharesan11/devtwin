@@ -26,7 +26,7 @@ In default mode, Claude Code can also ask before Claude uses a tool that only re
 
 - Claude Code 2.1.295 or later. Older versions ignore the setting that refuses a save when the approval hook cannot start.
 - Node.js 22 or later, and Git, on your `PATH`.
-- A project with a GitHub address as `origin`. Without one, there are no messages at the start and the end.
+- A project with a `github.com` address as `origin`. Without one, there are no messages at the start and the end, and the plugin refuses a handoff that names a commit.
 - A store: an MCP server with some of the tools below. Any server name works.
 
 | Tool | Used for |
