@@ -4,6 +4,10 @@ This file lists the notable changes in each devtwin release. The format follows 
 
 ## [Unreleased]
 
+### Fixed
+
+- **The daily import records its runs.** `schedule status` showed `skipped` for `import-daily`, with an old `lastRunAt`, each time the import left out a file. It always leaves out `MEMORY.md`, so this was the normal case. The import itself ran. Such a run now has the result `ok`.
+
 ## [0.1.0-alpha.4]
 
 The first release with devtwin for teams, a separate Claude Code plugin in the repository. The command line tool works as in 0.1.0-alpha.3: in the npm package, only the version and the README changed. Upgrade with `npm i -g devtwin@alpha`, then follow [Upgrading](docs/UPGRADING.md).

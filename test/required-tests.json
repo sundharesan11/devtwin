@@ -773,6 +773,7 @@
   "import skips a credential and a file naming another scope and reports them without content",
   "undo --since after an import retracts everything the run wrote",
   "the import-daily job runs once a day with the owner's consent and makes no model call",
+  "an import run that leaves out a file is recorded as a good run",
   "import job writes are not held by the agent session caps, and a run writes at most 100 items",
   "import run from an agent shell writes as the agent, stops at the session cap and parks the capped item for the review",
   "import preference proposals count toward the run and day budgets",
